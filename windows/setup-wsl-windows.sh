@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
 # WSL only: set up the Windows desktop around WSL from ~/.os/windows/.
-#   1. Installs komorebi + whkd (tiling), AutoHotkey, WezTerm, Claude Code, FFmpeg via winget
-#   2. Copies the configs and helpers from ~/.os/windows/ into the Windows user profile
-#      (komorebi.json, whkdrc, .wezterm.lua, helper scripts) and removes files of older versions
-#   3. Fetches komorebi's per-app rules, enables autostart (komorebi + whkd, watchdog)
-#   4. Starts whatever is not running and reloads what is (no komorebi restart)
+#   1. Installs komorebi + whkd (tiling + hotkeys), WezTerm, Claude Code, FFmpeg via winget
+#   2. Copies komorebi.json, whkdrc and .wezterm.lua into the Windows user profile
+#   3. Removes everything earlier versions installed (watchdog, helper scripts, shortcuts)
+#   4. Autostart: Startup shortcut runs "komorebic start --whkd" + "komorebic reload-configuration"
+#   5. Starts komorebi + whkd, or restarts them if their config changed
 # Safe to re-run any time: edit configs in ~/.os/windows/, then re-run. Usage: setup-wsl-windows.sh
 #
-# What runs on Windows afterwards:
-#   komorebi + whkd          tiling + hotkeys (win+enter opens WezTerm via komorebi-terminal.ahk)
-#   komorebi-watchdog.ahk    after dock/undock, unlock, resume: re-tiles lost windows and moves
-#                            them back to their saved workspaces (komorebi-layout.ps1); restarts
-#                            komorebi only when its monitor sizes are stale.
-#   Logs: %LOCALAPPDATA%\komorebi\{watchdog,hotkeys}.log
+# Plain komorebi, nothing running on top:
+#   komorebi.json  layouts per monitor via display_index_preferences: Scrolling with 3 visible columns
+#                  on the ultrawides, 2 on the laptop; VerticalStack on the side-by-side docked
+#                  screens (scrolled-off columns would show up on the neighbour screen there).
+#                  A new monitor gets an entry there. Dock/undock is komorebi's own monitor handling.
+#   Scrolling      komorebi skips it while starting with more than one monitor connected, but a
+#                  reload applies it: hence the reload in the autostart and on Win+Shift+R.
+#   whkdrc         every hotkey calls komorebic directly
+#   Logs: komorebi writes %TEMP%\komorebi_plaintext.log.<date>
+#   Not tiling after login? Win+R: komorebic start --whkd   Not scrolling? Win+Shift+R
 
 set -euo pipefail
 
@@ -22,7 +26,7 @@ yellow() { printf '\033[33m%s\033[0m\n' "$*"; }
 
 case "${1:-}" in
   "") ;;
-  -h|--help) sed -n '2,14p' "$0" | sed 's/^# \?//'; exit 0 ;;
+  -h|--help) sed -n '2,21p' "$0" | sed 's/^# \?//'; exit 0 ;;
   *) red "Unknown argument: $1"; exit 1 ;;
 esac
 
@@ -39,17 +43,13 @@ win_env() { cmd.exe /c "echo %$1%" 2>/dev/null | tr -d '\r'; }
 WIN_HOME="$(wslpath -u "$(win_env USERPROFILE)")"
 WIN_BIN="$WIN_HOME/.local/bin"
 WIN_STARTUP="$(wslpath -u "$(win_env APPDATA)")/Microsoft/Windows/Start Menu/Programs/Startup"
-AHK_EXE="$(win_env LOCALAPPDATA)\\Programs\\AutoHotkey\\v2\\AutoHotkey64.exe"
+WIN_KOMOREBI_DATA="$(wslpath -u "$(win_env LOCALAPPDATA)")/komorebi"
 
 ps() { powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$1" | tr -d '\r'; }
 running() { tasklist.exe /FI "IMAGENAME eq $1" /NH 2>/dev/null | grep -qi "$1"; }
-# Stop AutoHotkey instances whose command line matches $1
-stop_ahk() {
-  ps "Get-CimInstance Win32_Process -Filter \"Name like 'AutoHotkey%'\" | Where-Object CommandLine -match '$1' | Invoke-CimMethod -MethodName Terminate | Out-Null"
-}
 
 echo "==> Installing Windows apps via winget..."
-for package_id in LGUG2Z.komorebi LGUG2Z.whkd AutoHotkey.AutoHotkey wez.wezterm Anthropic.ClaudeCode Gyan.FFmpeg; do
+for package_id in LGUG2Z.komorebi LGUG2Z.whkd wez.wezterm Anthropic.ClaudeCode Gyan.FFmpeg; do
   if cmd.exe /c winget list --id "$package_id" -e --accept-source-agreements >/dev/null 2>&1; then
     green "  $package_id already installed"
   else
@@ -59,56 +59,49 @@ for package_id in LGUG2Z.komorebi LGUG2Z.whkd AutoHotkey.AutoHotkey wez.wezterm 
 done
 
 echo "==> Copying configs from $SOURCE_DIR..."
-mkdir -p "$WIN_HOME/.config" "$WIN_BIN"
-whkdrc_changed=0
-cmp -s "$SOURCE_DIR/whkdrc" "$WIN_HOME/.config/whkdrc" || whkdrc_changed=1
-install -m 644 "$SOURCE_DIR/komorebi.json"         "$WIN_HOME/komorebi.json"
-install -m 644 "$SOURCE_DIR/whkdrc"                "$WIN_HOME/.config/whkdrc"
-install -m 644 "$SOURCE_DIR/komorebi-terminal.ahk" "$WIN_BIN/komorebi-terminal.ahk"
-install -m 644 "$SOURCE_DIR/komorebi-watchdog.ahk" "$WIN_BIN/komorebi-watchdog.ahk"
-install -m 644 "$SOURCE_DIR/komorebi-layout.ps1"   "$WIN_BIN/komorebi-layout.ps1"
-# Batch files need CRLF line endings, or cmd misparses blocks
-for f in komorebi-smart-group.cmd komorebi-cycle-stack.cmd; do
-  sed 's/\r*$/\r/' "$SOURCE_DIR/$f" >"$WIN_BIN/$f"
-done
+mkdir -p "$WIN_HOME/.config"
+changed=0
+cmp -s "$SOURCE_DIR/komorebi.json" "$WIN_HOME/komorebi.json" || changed=1
+cmp -s "$SOURCE_DIR/whkdrc" "$WIN_HOME/.config/whkdrc" || changed=1
+install -m 644 "$SOURCE_DIR/komorebi.json" "$WIN_HOME/komorebi.json"
+install -m 644 "$SOURCE_DIR/whkdrc"        "$WIN_HOME/.config/whkdrc"
 # WezTerm opens straight into this distro
 sed "s/'WSL:[^']*'/'WSL:$DISTRO'/" "$SOURCE_DIR/wezterm.lua" >"$WIN_HOME/.wezterm.lua"
 green "  Copied to $WIN_HOME"
 
-echo "==> Removing files of older versions..."
-# win+enter used to be an AutoHotkey hotkey; whkd swallows that combo, so whkd handles it now
-stop_ahk 'kitty-hotkey|terminal-hotkey'
-rm -f "$WIN_STARTUP/kitty-hotkey.ahk" "$WIN_STARTUP/terminal-hotkey.ahk" \
-      "$WIN_BIN/komorebi-smart-group.ps1"
+echo "==> Removing what earlier versions installed..."
+ps "Get-CimInstance Win32_Process -Filter \"Name like 'AutoHotkey%'\" | Where-Object CommandLine -match 'komorebi-|kitty-hotkey|terminal-hotkey' | Invoke-CimMethod -MethodName Terminate | Out-Null"
+rm -f "$WIN_STARTUP/komorebi-watchdog.lnk" "$WIN_STARTUP/kitty-hotkey.ahk" "$WIN_STARTUP/terminal-hotkey.ahk"
+for f in komorebi-watchdog.ahk komorebi-layout.ps1 komorebi-columns.ps1 komorebi-terminal.ahk \
+         komorebi-nav.ahk komorebi-smart-group.cmd komorebi-smart-group.ps1 komorebi-cycle-stack.cmd; do
+  rm -f "$WIN_BIN/$f"
+done
+rm -rf "$WIN_KOMOREBI_DATA/layouts"
+rm -f "$WIN_KOMOREBI_DATA/column-limits.json" "$WIN_KOMOREBI_DATA/watchdog.log" "$WIN_KOMOREBI_DATA/hotkeys.log" \
+      "$WIN_KOMOREBI_DATA/whkd.log"
+green "  Done"
 
 echo "==> Configuring komorebi..."
 # Windows-side user env var: komorebi reads komorebi.json from the user profile
 ps "[Environment]::SetEnvironmentVariable('KOMOREBI_CONFIG_HOME', \$env:USERPROFILE, 'User')"
 komorebic.exe fetch-asc | tr -d '\r' | head -1
-komorebic.exe enable-autostart --whkd | tr -d '\r'
-ps "\$s = (New-Object -ComObject WScript.Shell).CreateShortcut('$(wslpath -w "$WIN_STARTUP")\\komorebi-watchdog.lnk'); \$s.TargetPath = '$(wslpath -w "$WIN_BIN/komorebi-watchdog.ahk")'; \$s.Save()"
-green "  Autostart: komorebi + whkd, komorebi-watchdog"
+# like "komorebic enable-autostart --whkd", plus the reload that turns on the scrolling layouts;
+# conhost --headless runs the two commands without a console window
+ps "\$s = (New-Object -ComObject WScript.Shell).CreateShortcut('$(wslpath -w "$WIN_STARTUP")\\komorebi.lnk'); \$s.TargetPath = 'conhost.exe'; \$s.Arguments = '--headless cmd /c \"komorebic start --whkd && komorebic reload-configuration\"'; \$s.Save()"
+green "  Autostart: komorebi + whkd (Startup folder: komorebi.lnk)"
 
-echo "==> Starting / reloading..."
-if running komorebi.exe; then
-  if komorebic.exe reload-configuration >/dev/null 2>&1; then
-    green "  komorebi: configuration reloaded"
-  else
-    yellow "  komorebi: could not reach it to reload; run 'komorebic reload-configuration' on Windows"
-  fi
+echo "==> Starting komorebi + whkd..."
+if running komorebi.exe && running whkd.exe && [[ "$changed" -eq 0 ]]; then
+  green "  running, config unchanged"
 else
-  ps "Start-Process komorebic.exe -ArgumentList 'start','--whkd' -WindowStyle Hidden"
-  green "  komorebi: started"
-fi
-if running whkd.exe && [[ "$whkdrc_changed" -eq 0 ]]; then
-  green "  whkd: running, whkdrc unchanged"
-else
+  # a restart applies every config change, including which layout belongs to which monitor;
+  # komorebi re-tiles the open windows when it starts
+  komorebic.exe stop --whkd >/dev/null 2>&1 || true
   taskkill.exe /IM whkd.exe /F >/dev/null 2>&1 || true
-  ps "Start-Process whkd.exe -WindowStyle Hidden"
-  green "  whkd: started"
+  sleep 2
+  komorebic.exe start --whkd >/dev/null
+  komorebic.exe reload-configuration   # scrolling layouts, see top of file
+  green "  (re)started"
 fi
-# #SingleInstance Force: replaces a running watchdog with the new version
-ps "Start-Process '$AHK_EXE' -ArgumentList '\"$(wslpath -w "$WIN_BIN/komorebi-watchdog.ahk")\"'"
-green "  komorebi-watchdog: (re)started"
 
 green "==> Done."

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/LGUG2Z/komorebi/master/schema.json",
+  "$schema": "https://raw.githubusercontent.com/LGUG2Z/komorebi/v0.1.41/schema.json",
   "app_specific_configuration_path": "$Env:USERPROFILE/applications.json",
   "cross_monitor_move_behaviour": "Insert",
   "cross_boundary_behaviour": "Monitor",
@@ -30,6 +30,13 @@
     "unfocused": "#000000"
   },
   "stackbar": { "mode": "Never" },
+  "display_index_preferences": {
+    "0": "LEN41E3-4&9a42c57&0&UID8388688",
+    "1": "V30FPN5T",
+    "2": "V30FXK1K",
+    "3": "V30DV95N",
+    "4": "V30DV4LD"
+  },
   "monitors": [
     {
       "workspaces": [
@@ -47,30 +54,58 @@
     },
     {
       "workspaces": [
-        { "name": "1", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 2 } } },
-        { "name": "2", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 2 } } },
-        { "name": "3", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 2 } } },
-        { "name": "4", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 2 } } },
-        { "name": "5", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 2 } } },
-        { "name": "6", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 2 } } },
-        { "name": "7", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 2 } } },
-        { "name": "8", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 2 } } },
-        { "name": "9", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 2 } } },
-        { "name": "10", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 2 } } }
+        { "name": "1", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 3 } } },
+        { "name": "2", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 3 } } },
+        { "name": "3", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 3 } } },
+        { "name": "4", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 3 } } },
+        { "name": "5", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 3 } } },
+        { "name": "6", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 3 } } },
+        { "name": "7", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 3 } } },
+        { "name": "8", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 3 } } },
+        { "name": "9", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 3 } } },
+        { "name": "10", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 3 } } }
       ]
     },
     {
       "workspaces": [
-        { "name": "1", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 2 } } },
-        { "name": "2", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 2 } } },
-        { "name": "3", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 2 } } },
-        { "name": "4", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 2 } } },
-        { "name": "5", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 2 } } },
-        { "name": "6", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 2 } } },
-        { "name": "7", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 2 } } },
-        { "name": "8", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 2 } } },
-        { "name": "9", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 2 } } },
-        { "name": "10", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 2 } } }
+        { "name": "1", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 3 } } },
+        { "name": "2", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 3 } } },
+        { "name": "3", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 3 } } },
+        { "name": "4", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 3 } } },
+        { "name": "5", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 3 } } },
+        { "name": "6", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 3 } } },
+        { "name": "7", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 3 } } },
+        { "name": "8", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 3 } } },
+        { "name": "9", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 3 } } },
+        { "name": "10", "layout": "Scrolling", "layout_options": { "scrolling": { "columns": 3 } } }
+      ]
+    },
+    {
+      "workspaces": [
+        { "name": "1", "layout": "VerticalStack" },
+        { "name": "2", "layout": "VerticalStack" },
+        { "name": "3", "layout": "VerticalStack" },
+        { "name": "4", "layout": "VerticalStack" },
+        { "name": "5", "layout": "VerticalStack" },
+        { "name": "6", "layout": "VerticalStack" },
+        { "name": "7", "layout": "VerticalStack" },
+        { "name": "8", "layout": "VerticalStack" },
+        { "name": "9", "layout": "VerticalStack" },
+        { "name": "10", "layout": "VerticalStack" }
+      ]
+    },
+    {
+      "workspaces": [
+        { "name": "1", "layout": "VerticalStack" },
+        { "name": "2", "layout": "VerticalStack" },
+        { "name": "3", "layout": "VerticalStack" },
+        { "name": "4", "layout": "VerticalStack" },
+        { "name": "5", "layout": "VerticalStack" },
+        { "name": "6", "layout": "VerticalStack" },
+        { "name": "7", "layout": "VerticalStack" },
+        { "name": "8", "layout": "VerticalStack" },
+        { "name": "9", "layout": "VerticalStack" },
+        { "name": "10", "layout": "VerticalStack" }
       ]
     }
   ]

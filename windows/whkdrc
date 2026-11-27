@@ -1,7 +1,8 @@
+# whkd hotkeys for komorebi. Every binding calls komorebic directly, no helper scripts.
 # cmd starts in ~10 ms; powershell took several hundred ms per keypress.
 .shell cmd
 
-# --- focus / swap / smart group (Hyprland: movefocus, swapwindow, smart-group) ---
+# --- focus / move ---
 win + left               : komorebic focus left
 win + right              : komorebic focus right
 win + up                 : komorebic focus up
@@ -12,18 +13,19 @@ win + shift + right      : komorebic move right
 win + shift + up         : komorebic move up
 win + shift + down       : komorebic move down
 
-win + alt + left         : %USERPROFILE%\.local\bin\komorebi-smart-group.cmd left
-win + alt + right        : %USERPROFILE%\.local\bin\komorebi-smart-group.cmd right
-win + alt + up           : %USERPROFILE%\.local\bin\komorebi-smart-group.cmd up
-win + alt + down         : %USERPROFILE%\.local\bin\komorebi-smart-group.cmd down
+# main window of the layout (centre on the ultrawide, left elsewhere)
+win + shift + return     : komorebic promote
 
-# --- stacks (Hyprland groups) ---
-# only acts inside a stack; on a single window these keys do nothing
-win + ctrl + left        : %USERPROFILE%\.local\bin\komorebi-cycle-stack.cmd previous
-win + ctrl + right       : %USERPROFILE%\.local\bin\komorebi-cycle-stack.cmd next
-win + alt + tab          : %USERPROFILE%\.local\bin\komorebi-cycle-stack.cmd next
-win + alt + shift + tab  : %USERPROFILE%\.local\bin\komorebi-cycle-stack.cmd previous
+# --- stacks (tabs) ---
+win + alt + left         : komorebic stack left
+win + alt + right        : komorebic stack right
+win + alt + up           : komorebic stack up
+win + alt + down         : komorebic stack down
 win + alt + g            : komorebic unstack
+win + ctrl + left        : komorebic cycle-stack previous
+win + ctrl + right       : komorebic cycle-stack next
+win + alt + tab          : komorebic cycle-stack next
+win + alt + shift + tab  : komorebic cycle-stack previous
 win + alt + 1            : komorebic focus-stack-window 0
 win + alt + 2            : komorebic focus-stack-window 1
 win + alt + 3            : komorebic focus-stack-window 2
@@ -34,11 +36,6 @@ win + alt + 7            : komorebic focus-stack-window 6
 win + alt + 8            : komorebic focus-stack-window 7
 win + alt + 9            : komorebic focus-stack-window 8
 win + alt + 0            : komorebic focus-stack-window 9
-
-# --- cycle focus ---
-# disabled: using the default Windows Alt+Tab switcher
-# alt + tab                : komorebic cycle-focus next
-# alt + shift + tab        : komorebic cycle-focus previous
 
 # --- workspaces (0-based in komorebic) ---
 win + 1                  : komorebic focus-workspace 0
@@ -78,8 +75,9 @@ win + tab                : komorebic cycle-workspace next
 win + shift + tab        : komorebic cycle-workspace previous
 
 # --- terminal ---
-# New WezTerm window on the monitor of the focused window (komorebi then tiles it there).
-win + return             : start "" "%USERPROFILE%\.local\bin\komorebi-terminal.ahk"
+# opens on the monitor komorebi has focused (komorebi tiles a new window where it appears);
+# WezTerm positions relative to a screen by name, e.g. --position=DISPLAY1:100,100
+win + return             : start "" /b powershell -NoProfile -WindowStyle Hidden -Command "$m = (komorebic state | ConvertFrom-Json).monitors; & 'C:\Program Files\WezTerm\wezterm-gui.exe' start --always-new-process ('--position={0}:100,100' -f $m.elements[$m.focused].name)"
 
 # --- window state ---
 win + q                  : komorebic close
@@ -92,3 +90,7 @@ win + oem_minus          : komorebic resize-axis horizontal decrease
 win + oem_plus           : komorebic resize-axis horizontal increase
 win + shift + oem_minus  : komorebic resize-axis vertical decrease
 win + shift + oem_plus   : komorebic resize-axis vertical increase
+
+# --- komorebi itself ---
+# re-applies komorebi.json, including the scrolling layouts komorebi skips while starting
+win + shift + r          : komorebic reload-configuration
