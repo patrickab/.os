@@ -100,7 +100,8 @@ The supervisor decides about code it has seen. Breadth comes from scouts, the li
      "tasks": [{"key": "a", "title": "<task title>", "request": "<see below>"},
                {"key": "b", "title": "...", "request": "...", "after": ["a"], "model": "small"}]}'
    ```
-   - **a task's request**: the named map memories · the task's description · its acceptance commands · "files of an interrupted predecessor may exist: verify them, then continue". The contracts are named to the coder by the factory
+   - **a task's request**: the named map memories · the task's description · what done looks like, as behaviour · "files of an interrupted predecessor may exist: verify them, then continue". The contracts are named to the coder by the factory
+   - **a request never asks for a test run**: the factory tests at fixed stages, each one only what it needs (the type check after a turn, the tests the change reaches when the task merges, every suite once before the wave merges). A coder runs the one test file it is changing, through the queue (`factory slot -- <command>`), nothing more
    - **`reviewEach`**: the wave's reviewer judges each task before it merges, then how they fit. Use it for waves of several hard tasks; a small wave is reviewed once as a whole
    - every task has its id from the declaration on (`waves.get`), pending ones too
    - declare through the `factory` tool, never the CLI in a script: a wave declared outside the session has no origin and reports to nobody. Check `waves.get` shows the wave after declaring
@@ -130,7 +131,7 @@ After the last wave: one integrated smoke run in the central worktree (all merge
 
 ## 5. Agent rules (go into the contract `core`)
 
-- **Done** means your acceptance commands pass. The factory runs the gates after your turn and the tests at merge, and commits for you
+- **Done** means the behaviour the request describes is there. The factory runs the gates after your turn, the tests your change reaches when the task merges, and commits for you: do not run them yourself. Run only the test file you are changing, through `factory slot -- <command>`
 - **Simple**: the simplest and most maintainable solution that does the task: little code, easy to follow, reuse before adding. A contract that seems to force more code than the problem needs: ask, the contract may be wrong
 - **Scope**: change what the task needs. A file another task owns: build against the contract instead, and say so. A fix that seems needed outside your files (a broken test elsewhere, the environment): ask first
 - **Ask** the supervisor (`factory_ask_supervisor`) when a decision changes a contract, contradicts one, risks data, or reaches outside your files. Otherwise take the conservative choice and name it
