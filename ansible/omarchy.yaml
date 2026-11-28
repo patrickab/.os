@@ -135,6 +135,18 @@
       when: ansible_facts['mounts'] | selectattr('mount', 'equalto', '/') | map(attribute='fstype') | first == 'btrfs'
       become: yes
 
+    # plocate: agent worktrees and Pi's state hold many short-lived copies of whole repositories. Indexing them makes
+    # `updatedb` walk every worktree while agents write to them.
+    - name: Keep agent worktrees and Pi state out of the plocate index
+      ansible.builtin.replace:
+        path: /etc/updatedb.conf
+        regexp: '^(PRUNEPATHS\s*=\s*")(?![^"]*{{ item | regex_escape }})([^"]*)"'
+        replace: '\1\2 {{ item }}"'
+      loop:
+        - "{{ ansible_facts['env']['HOME'] }}/git/worktrees"
+        - "{{ ansible_facts['env']['HOME'] }}/.pi"
+      become: yes
+
     # Default wallpaper: nexus-5.jpg from assets/ for the active theme
     - name: Set nexus-5 as the default wallpaper
       ansible.builtin.shell: |
