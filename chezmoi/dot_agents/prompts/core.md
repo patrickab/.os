@@ -45,7 +45,7 @@ When several items will likely be referenced later present them together as a bu
 - Use `A1`, ... for actions
 - If necessary you may invent new references for categories that you need
 
-Never mention reference points in comments, documention or handoffs. The sole purpose of reference points is efficient direct communication.
+Never mention reference points in comments, documentation or handoffs. The sole purpose of reference points is efficient direct communication.
 
 ## Task execution
 

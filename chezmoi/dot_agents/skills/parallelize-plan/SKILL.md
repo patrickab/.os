@@ -102,6 +102,10 @@ The supervisor decides about code it has seen. Breadth comes from scouts, the li
    ```
    - **a task's request**: the named map memories · the task's description · what done looks like, as behaviour · "files of an interrupted predecessor may exist: verify them, then continue". The contracts are named to the coder by the factory
    - **a request never asks for a test run**: the factory tests at fixed stages, each one only what it needs (the type check after a turn, the tests the change reaches when the task merges, every suite once before the wave merges). A coder runs the one test file it is changing, through the queue (`factory slot -- <command>`), nothing more
+   - **tasks that touch the same files run in sequence** (`after`), never side by side: each parallel pair costs a conflict round at merge. When unsure which files a task touches, order them
+   - **one concern per task, one purpose per wave**: an addition to running work is a new task, not a message to a running coder. Unrelated work goes into its own wave, so one slow task does not hold the rest back
+   - **no task generates load on purpose** while others run (a test loop, a benchmark): it runs alone, as its own wave
+   - **check the contracts against the wave's purpose before declaring**: a rule of an earlier wave (no new feature, who writes a file) that the new wave breaks by design is changed first
    - **`reviewEach`**: the wave's reviewer judges each task before it merges, then how they fit. Use it for waves of several hard tasks; a small wave is reviewed once as a whole
    - every task has its id from the declaration on (`waves.get`), pending ones too
    - declare through the `factory` tool, never the CLI in a script: a wave declared outside the session has no origin and reports to nobody. Check `waves.get` shows the wave after declaring

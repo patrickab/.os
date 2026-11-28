@@ -227,9 +227,58 @@ mean_rise_per_design = (
 coolest_designs = mean_rise_per_design.sort("temperature_rise_kelvin").head(10)
 ```
 
+### Error handling
+
+- Fail fast: an error surfaces where it is caused, not three calls later
+  - Check inputs directly after entering a function or method, and when initializing a class
+  - Fail in the core modules themselves: they do not rely on a caller having checked
+- Raise a specific exception with a message that says what was wrong and what was expected
+- Never catch an exception just to continue, and never substitute a fallback value silently
+
+**Negative Example Silent Fallback**
+
+```python
+class Tadpole(nn.Module):
+    def __init__(self, config: TadpoleConfig):
+        super().__init__()
+        self.encoder = Encoder(config)
+        self.decoder = Decoder(config)
+
+    def forward(self, flow_field: FlowField) -> FlowField:
+        # resolution (400, 80, 20) passes four 2x downsamplings and comes back as (400, 80, 16)
+        reconstruction = self.decoder(self.encoder(flow_field))
+        return pad_to_shape(reconstruction, flow_field.shape)
+```
+
+**Positive Example Fail Fast**
+
+```python
+DOWNSAMPLING_FACTOR = 16
+
+class Tadpole(nn.Module):
+    def __init__(self, config: TadpoleConfig):
+        super().__init__()
+        is_resolution_divisible = all(
+            voxel_count % DOWNSAMPLING_FACTOR == 0 for voxel_count in config.grid.resolution
+        )
+        if not is_resolution_divisible:
+            raise ValueError(
+                f"Grid resolution must be a multiple of {DOWNSAMPLING_FACTOR}, got {config.grid.resolution}"
+            )
+        self.encoder = Encoder(config)
+        self.decoder = Decoder(config)
+```
+
+### Types
+
+- Type-hint every function signature and every class attribute
+- Avoid `Any`: name the actual type, or a union of the types that occur
+- Use the type that carries the meaning: `Path` instead of `str` for paths
+
 ### Docstrings and comments
 
 - Comment/Docstring style: concise, to the point, imperative mood. Every word earns its place
+- Comments explain why, not what: the reason behind a non-obvious choice. What the code does is readable from the code
 - Always prefer concise one-line docstrings, when they are sufficient
   - Whenever beneficial for understandability you can add bulletpoints, but it is important to always keep docstrings concise, layered and skimmable
   - The goal is to minimize strain and effort to understand code, if additional text/bulletpoints serve this goal add it
