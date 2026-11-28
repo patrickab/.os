@@ -258,11 +258,45 @@ class DataConfig:
 
 ```
 
-### Testing
+### Testing & verification
 
-- A coding agent writes the tests for its own task, of two kinds:
-  - **Acceptance tests** prove the task is done. They live outside the repository tree (the run's scratch directory or a temp dir) and never reach a commit
-  - **Lasting tests** stay in the repository. A test earns its place when it covers a contract, a bug that happened, or behaviour a later change breaks easily. Tests of wiring or of a framework do not
-- Before finishing: move every acceptance test that earns a place to the lasting tests, delete the rest, and report each acceptance command with the last line of its output
-- Never change or delete an existing test without approval (from the supervisor as a subagent, else from the user). A test that fails because the intended behaviour changed is reported, not bent
-- Tests that need a model run use the cheapest model that shows the behaviour, a trivial task and as few runs as possible
+**What needs a test**
+
+A test is worth writing when a mistake would stay invisible: the code can be wrong in ways that one look at the result does not show.
+
+- Logic with branches, edge cases or calculations
+- Data handling: parsing, conversion, filtering, persistence
+- Contracts between components that other code relies on
+- A bug being fixed: the test reproduces it first
+
+**What does not**
+
+- Write a test only when it is the cheapest proof that the task is done
+  - Do not test: cosmetic and layout changes, configuration values, renames, documentation
+  - Do not test: small features that only wire existing parts together and are verified by using them once
+  - Without a test, verify another way (build, type check, a run, a screenshot) and report how
+
+**Kinds of tests**
+
+- **Acceptance tests** prove the task is done
+  - Write them first, before the implementation, and watch them fail
+  - Name the file `test_acceptance_<name>`: these files are deleted before the merge
+  - Report each one with its command and the last line of its output
+- **Lasting tests** stay in the repository and protect core behaviour that must not change
+  - A test earns its place when it covers a contract, a bug that happened, or behaviour a later change breaks easily
+- Never change or delete an existing test without approval. A test that fails because the intended behaviour changed is reported, not bent
+
+**Positive Examples (worth a test)**
+
+- A function that merges overlapping date ranges: many edge cases, a wrong result looks plausible
+- An importer that maps CSV columns to database fields: silent data loss when a column is missing
+- A fix for a crash on empty input: the test reproduces the crash, then proves the fix
+
+**Negative Examples (not worth a test)**
+
+- Obvious: increasing a padding by 10px. The test would only repeat the value
+- Obvious: renaming a function or updating a README
+- Borderline: a download button for an existing PDF. It wires a link to a file that exists: click it once and report
+  - It becomes worth a test when logic is added, e.g. the PDF is generated on demand or access depends on the user
+- Borderline: a new command-line flag that sets one config value. Run the command once and report
+  - It becomes worth a test when the flag changes which code path runs, or when flags can conflict
