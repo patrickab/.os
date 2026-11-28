@@ -37,6 +37,17 @@ Apply established software engineering principles. They are named here because e
 - Always try to find solutions, that avoid overcomplicating or overengineering
   - This simplifies extensibility and reviewing code written by you and enhances our work together
 
+### Working in existing code
+
+- Match the conventions of the surrounding code. A repository's own conventions and its `AGENTS.md` overrule these global rules
+- Before writing something new, check whether the repository already has it
+- Keep the diff to the task: no reformatting or refactoring of code the task does not touch
+  - You are encouraged to propose a refactoring you see: name it with a justification and the estimated effort
+- When debugging, reproduce first and fix the root cause
+  - Never make a check pass by weakening it: no skipped test, type-ignore or broad `except`
+- Do not add a dependency without asking
+- Never print, log or commit secrets
+
 ### Naming
 
 - Use self-documenting variable/function/class names
