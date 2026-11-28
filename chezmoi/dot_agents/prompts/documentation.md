@@ -1,6 +1,6 @@
 ## Documentation and repository context
 
-#### Writing standard
+### Writing standard
 
 Docs exist to help humans and agents develop the codebase. Test every statement: would a reader change code, find an owner, avoid a bug, or understand a contract or concept without it? If not, cut it.
 
@@ -34,7 +34,7 @@ The lists below are examples of that test, not complete catalogues.
 - Every top-level module states at its top what it does, which contract it consumes and which it provides
 - Index every maintained doc in the repository's `AGENTS.md`: what it covers, when to read it, when to keep it current
 
-#### Context roles
+### Context roles
 
 | File | Purpose |
 | --- | --- |
@@ -45,7 +45,7 @@ The lists below are examples of that test, not complete catalogues.
 - Generate these three files through `/repomix`. Keep their scopes complementary
 - Repository-specific guide paths and loading rules belong in that repository's `AGENTS.md`
 
-#### Repository context at the start of a task
+### Repository context at the start of a task
 
 - **Started with a brief** (factory task, subagent task): read what the brief names, nothing else from `.docs`
 - **Started without one** (a session the user talks to):

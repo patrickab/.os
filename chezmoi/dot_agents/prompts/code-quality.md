@@ -6,27 +6,27 @@ Doing so will make your life easier once you read it again with fresh context.
 
 For me everything becomes easier to review. Keep in mind that overly verbose and long and unnecessarily complex code or docstrings are tedious to read. Its important to keep things concise and relevant.
 
-#### Style
+### Style
 
-- Always try to find solutions, that avoid overcomplicating or overengineering. This simplifies extensibility and reviewing code written by you and enhances our work together.
-- Always prefer concise one-line docstrings, when they are sufficient. Whenever beneficial for understandability you can add bulletpoints, but it is important to always keep docstrings concise, layered and skimmable. The goal is to minimize strain and effort to understand code, if additional text/bulletpoints serve this goal add it.
-- Use self-documenting variable/function/class names - this is what allows to use one-line docstrings through self-explaning interfaces. This also means writing out variable names, such that within the code everything remains readable.
+- Always try to find solutions, that avoid overcomplicating or overengineering. This simplifies extensibility and reviewing code written by you and enhances our work together
+- Always prefer concise one-line docstrings, when they are sufficient. Whenever beneficial for understandability you can add bulletpoints, but it is important to always keep docstrings concise, layered and skimmable. The goal is to minimize strain and effort to understand code, if additional text/bulletpoints serve this goal add it
+- Use self-documenting variable/function/class names - this is what allows to use one-line docstrings through self-explaning interfaces. This also means writing out variable names, such that within the code everything remains readable
 - Avoid documentation/repetition of information already expressed by type hints
-- For boolean conditions it can be beneficial to extract all components of the condition as a composition of boolean helperconstants/helpervariables, or to wrap the condition into a boolean helperfunction. This illustrates the intent of the condition in a more natural way and then allows calling if-conditions on it as `is_<condition_met>` or `is_<condition_met>(<helperfunction_inputs>)`.
-- Generally speaking, prefer definitions of variable-/function-/constat-/objectnames that allow for code that reads like natural language.
-- Comment/Docstring style: concise, to the point, imperative mood. Every word earns its place.
-- Whenever the function name and signature obviously define what the inputs/outputs are you are not required to document the type signature. However, for non-obvious type signatures use numpy-convention and potentially usage examples to clarify what input/output variables look like.
+- For boolean conditions it can be beneficial to extract all components of the condition as a composition of boolean helperconstants/helpervariables, or to wrap the condition into a boolean helperfunction. This illustrates the intent of the condition in a more natural way and then allows calling if-conditions on it as `is_<condition_met>` or `is_<condition_met>(<helperfunction_inputs>)`
+- Generally speaking, prefer definitions of variable-/function-/constat-/objectnames that allow for code that reads like natural language
+- Comment/Docstring style: concise, to the point, imperative mood. Every word earns its place
+- Whenever the function name and signature obviously define what the inputs/outputs are you are not required to document the type signature. However, for non-obvious type signatures use numpy-convention and potentially usage examples to clarify what input/output variables look like
 
-#### Testing
+### Testing
 
 - A coding agent writes the tests for its own task, of two kinds:
   - **Acceptance tests** prove the task is done. They live outside the repository tree (the run's scratch directory or a temp dir) and never reach a commit
   - **Lasting tests** stay in the repository. A test earns its place when it covers a contract, a bug that happened, or behaviour a later change breaks easily. Tests of wiring or of a framework do not
-- Before finishing: move every acceptance test that earns a place to the lasting tests, delete the rest, and report each acceptance command with the last line of its output.
-- Never change or delete an existing test without approval (from the supervisor as a subagent, else from the user). A test that fails because the intended behaviour changed is reported, not bent.
-- Tests that need a model run use the cheapest model that shows the behaviour, a trivial task and as few runs as possible.
+- Before finishing: move every acceptance test that earns a place to the lasting tests, delete the rest, and report each acceptance command with the last line of its output
+- Never change or delete an existing test without approval (from the supervisor as a subagent, else from the user). A test that fails because the intended behaviour changed is reported, not bent
+- Tests that need a model run use the cheapest model that shows the behaviour, a trivial task and as few runs as possible
 
-#### Positive and negative examples
+### Positive and negative examples
 
 **Negative Example Docstring (unnecessarily verbose, not skimmable)**
 

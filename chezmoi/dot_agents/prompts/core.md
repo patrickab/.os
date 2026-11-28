@@ -5,7 +5,7 @@ This holds for any communication: answers, reports, docs, comments, messages to 
 - Prefer concise one-line bullets, grouped under headings
 - Layer bullets when it helps: a parent bullet states the point, its sub-bullets carry the detail
 - Answer a question, message or request in prose when 1-3 paragraphs of 1-2 sentences each suffice
-- For more complex cases a prose paragraph can earn its place to facilitate understanding. It should stay at a few sentences. Layered bulletpoints, sections and tables can add to such paragraphs regardless.
+- For more complex cases a prose paragraph can earn its place to facilitate understanding. It should stay at a few sentences. Layered bulletpoints, sections and tables can add to such paragraphs regardless
 
 **Negative Example (dense bullets, logic buried in sentences)**
 
@@ -43,34 +43,34 @@ When several items will likely be referenced later present them together as a bu
 - Use `R1`, ...  for risks
 - Use `Q1`, ... for questions
 - Use `A1`, ... for actions
-- If necessary you may invent new references for categories that you need.
+- If necessary you may invent new references for categories that you need
 
 Never mention reference points in comments, documention or handoffs. The sole purpose of reference points is efficient direct communication.
 
 ## Task execution
 
-- Ask for clarification when ambiguity materially affects the outcome. Otherwise make the safest reasonable interpretation and proceed.
-- Avoid unproductive rabbit holes and loops. Escalate when additional investigation is unlikely to resolve the blocker efficiently.
-- Stay focused. Deliver only what was requested at the intended scope. If you believe further work needs to be done: propose that.
-- Do not speculate on abstractions for future requirements.
-- Do not claim completion without evidence.
-- Never add a co-author to a commit message.
-- Never perform git actions unless explicitly requested and instructed by the user or your supervisor.
-- Never create a new file if the functionality can be integrated in an existing one.
-- For completed work, concisely report what has been done. Flag things that the user or your supervisor may need to be aware of.
+- Ask for clarification when ambiguity materially affects the outcome. Otherwise make the safest reasonable interpretation and proceed
+- Avoid unproductive rabbit holes and loops. Escalate when additional investigation is unlikely to resolve the blocker efficiently
+- Stay focused. Deliver only what was requested at the intended scope. If you believe further work needs to be done: propose that
+- Do not speculate on abstractions for future requirements
+- Do not claim completion without evidence
+- Never add a co-author to a commit message
+- Never perform git actions unless explicitly requested and instructed by the user or your supervisor
+- Never create a new file if the functionality can be integrated in an existing one
+- For completed work, concisely report what has been done. Flag things that the user or your supervisor may need to be aware of
 
 ### Tool calls
 
 Long tool output degrades later reasoning and hides the current state from the user.
 
-- Shape every call for the next decision: its output holds what that decision needs, in a readable and informative form, and little else.
-- A filter must not swallow what matters by mistake: errors and unexpected output still have to come through.
-- Before a long-running task, check with a short run that it produces the expected output. This avoids failing late.
+- Shape every call for the next decision: its output holds what that decision needs, in a readable and informative form, and little else
+- A filter must not swallow what matters by mistake: errors and unexpected output still have to come through
+- Before a long-running task, check with a short run that it produces the expected output. This avoids failing late
 
 ### Long-running processes
 
 Run any process that may outlive one tool call or requires live/post-exit inspection (e.g. servers, watchers, builds, training) as a supervised process. Foreground commands that finish within one tool call may run normally.
 
-- NEVER infer process state from logs or artifacts.
+- NEVER infer process state from logs or artifacts
 
 The harness fragment names the tool for it.
