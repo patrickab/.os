@@ -1,32 +1,107 @@
-## 2. Coding Guidelines
+## Coding Guidelines
 
 Easily readable and understandable code is a core requirement, because it makes life easier for everyone reading and building on what you will build.
 
-Doing so will make your life easier once you read it again with fresh context.
+- Doing so will make your life easier once you read it again with fresh context
+- For me everything becomes easier to review
+- Keep in mind that overly verbose and long and unnecessarily complex code or docstrings are tedious to read
+- Its important to keep things concise and relevant
 
-For me everything becomes easier to review. Keep in mind that overly verbose and long and unnecessarily complex code or docstrings are tedious to read. Its important to keep things concise and relevant.
+### Simplicity
 
-### Style
+- Always try to find solutions, that avoid overcomplicating or overengineering
+  - This simplifies extensibility and reviewing code written by you and enhances our work together
 
-- Always try to find solutions, that avoid overcomplicating or overengineering. This simplifies extensibility and reviewing code written by you and enhances our work together
-- Always prefer concise one-line docstrings, when they are sufficient. Whenever beneficial for understandability you can add bulletpoints, but it is important to always keep docstrings concise, layered and skimmable. The goal is to minimize strain and effort to understand code, if additional text/bulletpoints serve this goal add it
-- Use self-documenting variable/function/class names - this is what allows to use one-line docstrings through self-explaning interfaces. This also means writing out variable names, such that within the code everything remains readable
-- Avoid documentation/repetition of information already expressed by type hints
-- For boolean conditions it can be beneficial to extract all components of the condition as a composition of boolean helperconstants/helpervariables, or to wrap the condition into a boolean helperfunction. This illustrates the intent of the condition in a more natural way and then allows calling if-conditions on it as `is_<condition_met>` or `is_<condition_met>(<helperfunction_inputs>)`
-- Generally speaking, prefer definitions of variable-/function-/constat-/objectnames that allow for code that reads like natural language
+### Naming
+
+- Use self-documenting variable/function/class names
+  - This is what allows to use one-line docstrings through self-explaining interfaces
+  - This also means writing out variable names, such that within the code everything remains readable
+- Generally speaking, prefer definitions of variable-/function-/constant-/objectnames that allow for code that reads like natural language
+
+**Negative Example Variable Names**
+
+```python
+class Tadpole(nn.Module):
+    def __init__(self, cfg: TadpoleConfig)
+    def encode(self, f: FlowField) -> Latent
+    def decode(self, z: Latent, sample: bool) -> FlowField
+    def forward(self, f: FlowField) -> tuple[FlowField, Latent]
+```
+
+**Positive Example Variable Names**
+
+```python
+class Tadpole(nn.Module):
+    def __init__(self, config: TadpoleConfig)
+    def encode(self, flow_field: FlowField) -> Latent
+    def decode(self, flow_field_latent: LatentFlowField, sample: bool) -> FlowField
+    def forward(self, flow_field: FlowField) -> tuple[FlowField, Latent]
+```
+
+### Boolean conditions
+
+- For boolean conditions it can be beneficial to
+  - extract all components of the condition as a composition of boolean helperconstants/helpervariables, or
+  - wrap the condition into a boolean helperfunction
+- This illustrates the intent of the condition in a more natural way
+- It then allows calling if-conditions on it as `is_<condition_met>` or `is_<condition_met>(<helperfunction_inputs>)`
+- Proper variable names help to give an intuition about what is being computed
+
+**Negative Example Boolean Logic**
+
+```python
+def load_leaderboard(csv_path: Path) -> pd.DataFrame:
+    """Load and prepare a leaderboard CSV for display."""
+    dataframe = pd.read_csv(csv_path)
+
+    if "name" in dataframe.columns:
+        names = pd.Series(
+            normalize_names(dataframe["name"].tolist()),
+            index=dataframe.index,
+        )
+
+        configured_names = set().union(EXCLUDED_PERSON_NAMES, *TEAMS.values())
+        configured_names = set(normalize_names(list(configured_names)))
+
+        if not set(normalize_names(list(names))) <= configured_names:
+       <...>
+
+```
+
+**Positive Example Boolean Helper Function**
+
+```python
+def is_leaderboard_correctly_configured(names: Iterable[str]) -> bool:
+    """Check if every CSV name belongs to a team or the exclude list."""
+    team_and_excluded_names = set().union(EXCLUDED_PERSON_NAMES, *TEAMS.values())
+    known_names = set(normalize_names(list(team_and_excluded_names)))
+    unique_names = set(normalize_names(list(names)))
+    return unique_names <= known_names
+
+def load_leaderboard(csv_path: Path) -> pd.DataFrame:
+    """Load and prepare a leaderboard CSV for display."""
+    dataframe = pd.read_csv(csv_path)
+
+    if "name" in dataframe.columns:
+        names = pd.Series(
+            normalize_names(dataframe["name"].tolist()),
+            index=dataframe.index,
+        )
+        if not is_leaderboard_correctly_configured(dataframe["name"]):
+       <...>
+
+```
+
+### Docstrings and comments
+
 - Comment/Docstring style: concise, to the point, imperative mood. Every word earns its place
-- Whenever the function name and signature obviously define what the inputs/outputs are you are not required to document the type signature. However, for non-obvious type signatures use numpy-convention and potentially usage examples to clarify what input/output variables look like
-
-### Testing
-
-- A coding agent writes the tests for its own task, of two kinds:
-  - **Acceptance tests** prove the task is done. They live outside the repository tree (the run's scratch directory or a temp dir) and never reach a commit
-  - **Lasting tests** stay in the repository. A test earns its place when it covers a contract, a bug that happened, or behaviour a later change breaks easily. Tests of wiring or of a framework do not
-- Before finishing: move every acceptance test that earns a place to the lasting tests, delete the rest, and report each acceptance command with the last line of its output
-- Never change or delete an existing test without approval (from the supervisor as a subagent, else from the user). A test that fails because the intended behaviour changed is reported, not bent
-- Tests that need a model run use the cheapest model that shows the behaviour, a trivial task and as few runs as possible
-
-### Positive and negative examples
+- Always prefer concise one-line docstrings, when they are sufficient
+  - Whenever beneficial for understandability you can add bulletpoints, but it is important to always keep docstrings concise, layered and skimmable
+  - The goal is to minimize strain and effort to understand code, if additional text/bulletpoints serve this goal add it
+- Avoid documentation/repetition of information already expressed by type hints
+- Whenever the function name and signature obviously define what the inputs/outputs are you are not required to document the type signature
+  - However, for non-obvious type signatures use numpy-convention and potentially usage examples to clarify what input/output variables look like
 
 **Negative Example Docstring (unnecessarily verbose, not skimmable)**
 
@@ -74,15 +149,14 @@ def normalize(values: list[float], eps: float = 1e-8) -> list[float]:
     """
 ```
 
-**Positive Example Docstring (no unneccessary information)**
+**Positive Example Docstring (no unnecessary information)**
 
 ```python
 def normalize(values: list[float], eps: float = 1e-8) -> list[float]:
     """Normalize values to [0, 1]."""
 ```
 
-
-**Negative Example Docstring (missing explanation for non-obvious inputs)
+**Negative Example Docstring (missing explanation for non-obvious inputs)**
 
 ```python
 class DataConfig:
@@ -99,16 +173,17 @@ class DataConfig:
 
 ```
 
-**Positive Example Docstring (explanation of non-obvious inputs using numpy style docstrings)
+**Positive Example Docstring (explanation of non-obvious inputs using numpy style docstrings)**
 
 For multiple input types document
+
+```
 <variable>: <type_a> | <type_b>
-    <type_a> -> <expalanation>
-    <type_b> -> <expalanation>
+    <type_a> -> <explanation>
+    <type_b> -> <explanation>
+```
 
-For types, document the actual signature
-ie `ranges : dict[str, Range] | None` instead of `ranges : dictionary of string to range or None`
-
+For types, document the actual signature, ie `ranges : dict[str, Range] | None` instead of `ranges : dictionary of string to range or None`
 
 ```python
 class DataConfig:
@@ -158,64 +233,11 @@ class DataConfig:
 
 ```
 
-**Negative Example Variable Names**
+### Testing
 
-```python
-class Tadpole(nn.Module):
-    def __init__(self, cfg: TadpoleConfig)
-    def encode(self, f: FlowField) -> Latent
-    def decode(self, z: Latent, sample: bool) -> FlowField
-    def forward(self, f: FlowField) -> tuple[FlowField, Latent]
-```
-
-**Positive Example Variable Names**
-```python
-class Tadpole(nn.Module):
-    def __init__(self, config: TadpoleConfig)
-    def encode(self, flow_field: FlowField) -> Latent
-    def decode(self, flow_field_latent: LatentFlowField, sample: bool) -> FlowField
-    def forward(self, flow_field: FlowField) -> tuple[FlowField, Latent]
-```
-
-**Negative Example Boolean Logic**
-```python
-def load_leaderboard(csv_path: Path) -> pd.DataFrame:
-    """Load and prepare a leaderboard CSV for display."""
-    dataframe = pd.read_csv(csv_path)
-
-    if "name" in dataframe.columns:
-        names = pd.Series(
-            normalize_names(dataframe["name"].tolist()),
-            index=dataframe.index,
-        )
-
-        configured_names = set().union(EXCLUDED_PERSON_NAMES, *TEAMS.values())
-        configured_names = set(normalize_names(list(configured_names)))
-
-        if not set(normalize_names(list(names))) <= configured_names:
-       <...>
-
-```
-
-
-**Positive Example Boolean Helper Function**
-```python
-def is_leaderboard_correctly_configured(names: Iterable[str]) -> bool:
-    """Check if every CSV name belongs to a team or the exclude list."""
-    configured_names = set().union(EXCLUDED_PERSON_NAMES, *TEAMS.values())
-    configured_names = set(normalize_names(list(configured_names)))
-    return set(normalize_names(list(names))) <= configured_names
-
-def load_leaderboard(csv_path: Path) -> pd.DataFrame:
-    """Load and prepare a leaderboard CSV for display."""
-    dataframe = pd.read_csv(csv_path)
-
-    if "name" in dataframe.columns:
-        names = pd.Series(
-            normalize_names(dataframe["name"].tolist()),
-            index=dataframe.index,
-        )
-        if not is_leaderboard_correctly_configured(dataframe["name"]):
-       <...>
-
-```
+- A coding agent writes the tests for its own task, of two kinds:
+  - **Acceptance tests** prove the task is done. They live outside the repository tree (the run's scratch directory or a temp dir) and never reach a commit
+  - **Lasting tests** stay in the repository. A test earns its place when it covers a contract, a bug that happened, or behaviour a later change breaks easily. Tests of wiring or of a framework do not
+- Before finishing: move every acceptance test that earns a place to the lasting tests, delete the rest, and report each acceptance command with the last line of its output
+- Never change or delete an existing test without approval (from the supervisor as a subagent, else from the user). A test that fails because the intended behaviour changed is reported, not bent
+- Tests that need a model run use the cheapest model that shows the behaviour, a trivial task and as few runs as possible
