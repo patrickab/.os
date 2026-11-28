@@ -29,7 +29,7 @@ SOURCE_DIR="$DOTFILES_DIR/chezmoi/dot_agents"
 OPENCODE_CONFIG="$DOTFILES_DIR/chezmoi/dot_config/opencode/opencode.jsonc"
 PROMPTS_DIR="$SOURCE_DIR/prompts"
 # Fragments every harness gets, in order. harness-<name>.md follows them.
-SHARED_FRAGMENTS=(user-communication core code-quality documentation)
+SHARED_FRAGMENTS=(user-communication agent-communication core code-quality documentation)
 HARNESSES=(generic pi)
 CHEZMOI_SOURCE="$DOTFILES_DIR/chezmoi"
 AGENTS_TARGET="$HOME/.agents"
