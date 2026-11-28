@@ -11,8 +11,9 @@
 #   `~/git/worktrees/<repo>/<name>`), prints the path as its last line. An existing branch or directory is refused
 # - Python: `agent-venv`, an overlay on the primary `.venv` (packages installed in the worktree stay in the overlay).
 #   Skipped when the primary checkout has no `.venv`
-# - JS: every `node_modules` of the primary checkout is copied copy-on-write (no extra disk on btrfs/xfs, a full copy
-#   elsewhere). `--background` returns before these copies finish: each `node_modules` appears once it is complete
+# - JS: every `node_modules` of the primary checkout is cloned with `agent-subvol`: a btrfs snapshot when it is a
+#   subvolume there (instant, `agent-subvol ensure` makes it one), else a copy-on-write copy. `--background` returns
+#   before these finish: each `node_modules` appears once it is complete
 # - Submodules: the files of every submodule the primary checkout has initialised are copied copy-on-write, as they
 #   are there, without their `.git`
 # - remove: git refuses a worktree with modified or untracked files unless `--force`. `--delete-branch` deletes the
@@ -37,9 +38,8 @@ copy_node_modules() {
         target="$worktree/$relative"
         # Only where the worktree has the package directory, and no packages yet.
         [[ -d "$(dirname "$target")" && ! -e "$target" ]] || continue
-        rm -rf "$target.partial"
-        cp -a --reflink=auto "$primary/$relative" "$target.partial"
-        mv "$target.partial" "$target"
+        # A repository's own setup step may have made it meanwhile: only that failure is fine.
+        agent-subvol clone "$primary/$relative" "$target" 2> /dev/null || [[ -e "$target" ]]
     done < <(node_modules_dirs)
 }
 
@@ -117,6 +117,8 @@ $dirty"
     fi
     if [[ -d "$path" ]]; then
         rm -rf "$path/.venv"
+        # Snapshots first: one call each, where `rm -rf` would delete every file.
+        agent-subvol drop "$path"
         (cd "$path" && find . -mindepth 1 -maxdepth 4 -name .git -prune -o \( -name node_modules -o -name node_modules.partial \) -prune -print0 | xargs -0r rm -rf)
     fi
     git -C "$primary" worktree remove "${force[@]}" "$path" >&2

@@ -117,6 +117,24 @@
         mode: '0755'
       become: yes
 
+    # btrfs: `agent-subvol` deletes a worktree's package snapshots without root. btrfs takes mount options from the
+    # first mount of a filesystem (`/`) and ignores them on its other subvolumes, so every btrfs line gets it.
+    - name: Allow users to delete their btrfs subvolumes (fstab)
+      ansible.builtin.replace:
+        path: /etc/fstab
+        regexp: '^([^#\s]\S*\s+\S+\s+btrfs\s+)(?!\S*user_subvol_rm_allowed)(\S+)'
+        replace: '\1\2,user_subvol_rm_allowed'
+      become: yes
+
+    - name: Allow users to delete their btrfs subvolumes (running system)
+      ansible.builtin.shell: |
+        findmnt -no OPTIONS / | grep -q user_subvol_rm_allowed && exit 0
+        mount -o remount,user_subvol_rm_allowed / && echo remounted
+      register: subvol_rm_remount
+      changed_when: "'remounted' in subvol_rm_remount.stdout"
+      when: ansible_facts['mounts'] | selectattr('mount', 'equalto', '/') | map(attribute='fstype') | first == 'btrfs'
+      become: yes
+
     # Default wallpaper: nexus-5.jpg from assets/ for the active theme
     - name: Set nexus-5 as the default wallpaper
       ansible.builtin.shell: |

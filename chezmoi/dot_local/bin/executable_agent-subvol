@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Package folders (`node_modules`) as btrfs subvolumes, so a worktree's copy is a snapshot and its removal is one call.
+#
+#   agent-subvol clone <src> <dst>   snapshot <src> to <dst> when <src> is a subvolume, else `cp -a --reflink=auto`
+#   agent-subvol drop <dir>...       delete <dir> when it is a subvolume, else the subvolumes under it whose name
+#                                    contains `node_modules` (not inside .git, .venv): never one holding other data
+#   agent-subvol ensure <dir>        turn the folder <dir> into a subvolume in place (one time, for a main checkout)
+#   agent-subvol is <dir>            exit 0 when <dir> is a subvolume
+#
+# - clone builds at `<dst>.partial` and renames it, so <dst> never holds half a copy. An existing <dst> is refused
+# - A snapshot is instant whatever the file count and shares everything with <src> until either side changes it.
+#   A plain copy, by contrast, writes and later deletes the metadata of every file
+# - drop: `btrfs subvolume delete` returns at once, btrfs frees the space in the background. It needs the mount
+#   option `user_subvol_rm_allowed` without root; without it drop deletes file by file (`rm -rf`), as before
+# - ensure swaps the new subvolume in atomically (`mv --exchange`): a running dev server never sees the folder missing
+set -euo pipefail
+
+die() { printf 'agent-subvol: %s\n' "$1" >&2; exit "${2:-1}"; }
+
+# A subvolume's root directory always has inode 256 on btrfs.
+is_subvol() {
+    [[ -d "$1" && "$(stat -c %i "$1")" == 256 && "$(stat -f -c %T "$1")" == btrfs ]]
+}
+
+clone() {
+    local src="${1:?clone needs <src> <dst>}" dst="${2:?clone needs <src> <dst>}"
+    [[ -d "$src" ]] || die "$src is no directory"
+    [[ ! -e "$dst" ]] || die "$dst already exists"
+    drop_one "$dst.partial"
+    if ! is_subvol "$src" || ! btrfs subvolume snapshot "$src" "$dst.partial" > /dev/null 2>&1; then
+        cp -a --reflink=auto "$src" "$dst.partial"
+    fi
+    # -T: a <dst> somebody else made meanwhile is never entered (the clone would end up nested inside it).
+    mv -T "$dst.partial" "$dst" 2> /dev/null || { drop_one "$dst.partial"; die "$dst already exists"; }
+}
+
+drop_one() {
+    [[ -e "$1" ]] || return 0
+    local error nested
+    if is_subvol "$1"; then
+        error="$(btrfs subvolume delete "$1" 2>&1 > /dev/null)" && return 0
+        if [[ "$error" == *"not empty"* ]]; then
+            # A subvolume holding subvolumes is refused: the inner ones first, deepest first.
+            while IFS= read -r -d '' nested; do
+                is_subvol "$nested" && btrfs subvolume delete "$nested" > /dev/null 2>&1 || true
+            done < <(find "$1" -mindepth 1 -depth -type d -inum 256 -print0)
+            btrfs subvolume delete "$1" > /dev/null 2>&1 && return 0
+        fi
+        [[ "$error" == *"not permitted"* ]] && warn_rm_allowed
+    fi
+    rm -rf "$1"
+}
+
+warned=0
+warn_rm_allowed() {
+    ((warned)) && return
+    warned=1
+    printf 'agent-subvol: btrfs refused to delete a subvolume, deleting file by file. Mount with user_subvol_rm_allowed to make this instant.\n' >&2
+}
+
+drop() {
+    local dir subvol
+    for dir in "$@"; do
+        [[ -e "$dir" ]] || continue
+        if is_subvol "$dir"; then drop_one "$dir"; continue; fi
+        # A plain node_modules is not searched: it has many folders.
+        while IFS= read -r -d '' subvol; do
+            is_subvol "$subvol" && drop_one "$subvol"
+        done < <(find "$dir" -mindepth 1 -maxdepth 6 \( -name .git -o -name .venv \) -prune \
+            -o -type d -inum 256 -name '*node_modules*' -print0 -prune -o -type d \( -inum 256 -o -name node_modules \) -prune)
+    done
+}
+
+ensure() {
+    local dir="${1:?ensure needs <dir>}" stage
+    [[ -d "$dir" ]] || die "$dir is no directory"
+    is_subvol "$dir" && return 0
+    [[ "$(stat -f -c %T "$dir")" == btrfs ]] || die "$dir is not on btrfs"
+    stage="$dir.subvol-partial"
+    drop_one "$stage"
+    btrfs subvolume create "$stage" > /dev/null
+    cp -a --reflink=always "$dir/." "$stage/"
+    mv --exchange -T "$stage" "$dir"
+    # $stage now holds the old folder.
+    rm -rf "$stage"
+}
+
+command="${1:-}"
+shift || true
+case "$command" in
+    clone) clone "$@" ;;
+    drop) drop "$@" ;;
+    ensure) ensure "$@" ;;
+    is) is_subvol "${1:?is needs <dir>}" ;;
+    *) die "usage: agent-subvol clone <src> <dst> | drop <dir>... | ensure <dir> | is <dir>" 2 ;;
+esac
