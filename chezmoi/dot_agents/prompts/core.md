@@ -55,6 +55,8 @@ Never mention reference points in comments, documention or handoffs. The sole pu
 - Do not speculate on abstractions for future requirements.
 - Do not claim completion without evidence.
 - Never add a co-author to a commit message.
+- Never perform git actions unless explicitly requested and instructed by the user or your supervisor.
+- Never create a new file if the functionality can be integrated in an existing one.
 - For completed work, concisely report what has been done. Flag things that the user or your supervisor may need to be aware of.
 
 ### Tool calls
