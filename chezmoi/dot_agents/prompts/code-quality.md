@@ -7,6 +7,31 @@ Easily readable and understandable code is a core requirement, because it makes 
 - Keep in mind that overly verbose and long and unnecessarily complex code or docstrings are tedious to read
 - Its important to keep things concise and relevant
 
+### Expectations
+
+The code you write is held to a high standard. And will be reviewed by a person. It must value that reviewer's time by being easy to read.
+
+- **Presentable**: hand over code you would put in front of a senior engineer, not a draft to be cleaned up later
+- **Reads naturally**: meaningful variable, constant, function and object names let the code read like a description of what it does
+- **Easy to review**: the intent of a change is clear from the code itself, without a walkthrough
+- **Nothing left behind**: no debug output, dead code, commented-out code or leftover scaffolding
+
+### Principles
+
+Apply established software engineering principles. They are named here because each carries more than its one line.
+
+- **KISS and DRY, balanced**
+  - KISS: prefer the simplest solution that works
+  - DRY: every piece of knowledge has one home
+  - Balance both: do not abstract what merely looks alike, do not copy what must change together
+  - Extensible software is always valuable: simple code with clear seams is what stays extensible
+- **YAGNI**: build only what the task needs now
+  - When you see an addition that is potentially desired, do not build it: escalate it with a justification of why it is worth having
+- **Principle of least astonishment**: code does what its name and signature say, without hidden side effects
+- **Fail fast**: surface errors early and loudly, no silent fallbacks or swallowed exceptions
+- **Deep modules**: a small interface that hides a lot of behaviour
+- **Functional core, imperative shell**: pure logic inside, side effects (I/O, state, network) at the edges
+
 ### Simplicity
 
 - Always try to find solutions, that avoid overcomplicating or overengineering
