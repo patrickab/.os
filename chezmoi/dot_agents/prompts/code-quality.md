@@ -43,6 +43,10 @@ Apply established software engineering principles. They are named here because e
   - This is what allows to use one-line docstrings through self-explaining interfaces
   - This also means writing out variable names, such that within the code everything remains readable
 - Generally speaking, prefer definitions of variable-/function-/constant-/objectnames that allow for code that reads like natural language
+- No magic numbers: a bare value gets a named constant, e.g. `MAX_RETRIES = 3`
+- Positive names for booleans: `is_enabled` instead of `not_disabled`, so conditions carry no double negation
+- Units in names: `timeout_seconds`, `width_mm`
+- A dataclass instead of a tuple or dict: `result.accuracy` instead of `result[2]` or `result["acc"]`
 
 **Negative Example Variable Names**
 
@@ -116,6 +120,100 @@ def load_leaderboard(csv_path: Path) -> pd.DataFrame:
         if not is_leaderboard_correctly_configured(dataframe["name"]):
        <...>
 
+```
+
+### Structure
+
+- Guard clauses instead of nesting: handle preconditions first and return, so the main path stays at the left edge
+- A top-level function reads like a table of contents: every line at the same level of abstraction
+- Name intermediate values instead of writing one dense expression
+- One transformation per line, or a small chain of tractable transformations
+  - Chain only until the result can be stored in an intermediate that is easy to name and easy to understand
+
+**Negative Example Nesting**
+
+```python
+def export(report: Report | None) -> None:
+    if report is not None:
+        if report.is_final:
+            if report.rows:
+                write(report)
+```
+
+**Positive Example Guard Clauses**
+
+```python
+def export(report: Report | None) -> None:
+    if report is None or not report.is_final:
+        return
+    if not report.rows:
+        return
+    write(report)
+```
+
+**Negative Example Mixed Levels Of Abstraction**
+
+```python
+def train(config: TrainConfig) -> Metrics:
+    frame = pl.read_parquet(config.data.source / "metadata.parquet")
+    frame = frame.filter(pl.col("V") > 2.0)
+    model = Tadpole(config.model).to("cuda")
+    optimizer = torch.optim.AdamW(model.parameters(), lr=config.optimizer.learning_rate)
+    for epoch in range(config.optimizer.n_epochs):
+        <...>
+```
+
+**Positive Example Table Of Contents**
+
+```python
+def train(config: TrainConfig) -> Metrics:
+    dataset = load_dataset(config.data)
+    model = build_model(config.model)
+    fit(model, dataset, config.optimizer)
+    return evaluate(model, dataset.validation)
+```
+
+**Negative Example Dense Expression**
+
+```python
+loss = ((prediction - target)[mask > 0] ** 2).sum() / (mask > 0).sum().clamp(min=1)
+```
+
+**Positive Example Named Intermediate Values**
+
+```python
+is_fluid = mask > 0
+squared_error = (prediction - target)[is_fluid] ** 2
+fluid_voxel_count = is_fluid.sum().clamp(min=1)
+loss = squared_error.sum() / fluid_voxel_count
+```
+
+**Negative Example Long Chain**
+
+```python
+summary = (
+    pl.read_parquet(path)
+    .filter(pl.col("V") > 2.0)
+    .with_columns((pl.col("T_out") - pl.col("T_in")).alias("temperature_rise_kelvin"))
+    .group_by("design_id")
+    .agg(pl.col("temperature_rise_kelvin").mean())
+    .sort("temperature_rise_kelvin")
+    .head(10)
+)
+```
+
+**Positive Example Tractable Chains**
+
+```python
+fast_flow_designs = pl.read_parquet(path).filter(pl.col("V") > 2.0)
+temperature_rise_kelvin = (pl.col("T_out") - pl.col("T_in")).alias("temperature_rise_kelvin")
+
+mean_rise_per_design = (
+    fast_flow_designs.with_columns(temperature_rise_kelvin)
+    .group_by("design_id")
+    .agg(pl.col("temperature_rise_kelvin").mean())
+)
+coolest_designs = mean_rise_per_design.sort("temperature_rise_kelvin").head(10)
 ```
 
 ### Docstrings and comments
@@ -199,6 +297,8 @@ class DataConfig:
 ```
 
 **Positive Example Docstring (explanation of non-obvious inputs using numpy style docstrings)**
+
+The long docstring is justified here: every variable is described, and the different input options lead to very different behavior.
 
 For multiple input types document
 
