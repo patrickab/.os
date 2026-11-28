@@ -4,7 +4,8 @@
 # Source of truth: chezmoi/dot_agents/  (deploys to ~/.agents/)
 #   Step 0: chezmoi apply (force) of dot_agents -> ~/.agents, skipped when run from chezmoi's own hook.
 #           Ends with a summary of added/updated/removed ~/.agents entries.
-#   AGENTS.md     -> agentsync -> CLAUDE.md, .cursor/rules/, etc.
+#   prompts/      -> one AGENTS.md per harness (shared fragments + harness-<name>.md)
+#                    -> agentsync -> AGENTS.md, CLAUDE.md, .cursor/rules/, ~/.pi/agent/AGENTS.md
 #   skills/       -> agent-auto skills on all tools (incl. opencode skills/)
 #   commands/     -> user-only: opencode command/*.md; others get flagged skills
 #
@@ -26,8 +27,10 @@ err()   { echo -e "${RED}[ERROR]${NC} $*" >&2; }
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SOURCE_DIR="$DOTFILES_DIR/chezmoi/dot_agents"
 OPENCODE_CONFIG="$DOTFILES_DIR/chezmoi/dot_config/opencode/opencode.jsonc"
-AGENTSYNC_DIR="$DOTFILES_DIR/.agentsync"
-RULES_FILE="$AGENTSYNC_DIR/rules.md"
+PROMPTS_DIR="$SOURCE_DIR/prompts"
+# Fragments every harness gets, in order. harness-<name>.md follows them.
+SHARED_FRAGMENTS=(user-communication core code-quality documentation)
+HARNESSES=(generic pi)
 CHEZMOI_SOURCE="$DOTFILES_DIR/chezmoi"
 AGENTS_TARGET="$HOME/.agents"
 AGENTS_CHANGES=""
@@ -94,10 +97,22 @@ require_source() {
         err "Canonical .agents dir not found: $SOURCE_DIR"
         exit 1
     fi
-    if [[ ! -f "$SOURCE_DIR/AGENTS.md" ]]; then
-        err "Missing canonical AGENTS.md at $SOURCE_DIR/AGENTS.md"
-        exit 1
-    fi
+    local fragment
+    for fragment in "${SHARED_FRAGMENTS[@]}" "${HARNESSES[@]/#/harness-}"; do
+        if [[ ! -f "$PROMPTS_DIR/$fragment.md" ]]; then
+            err "Missing prompt fragment $PROMPTS_DIR/$fragment.md"
+            exit 1
+        fi
+    done
+}
+
+# Print the AGENTS.md of a harness (generic|pi): its fragments, one blank line between.
+build_rules() {
+    local harness="$1" fragment
+    for fragment in "${SHARED_FRAGMENTS[@]}" "harness-$harness"; do
+        # $(...) drops trailing newlines, so every fragment ends the same way
+        printf '%s\n\n' "$(cat "$PROMPTS_DIR/$fragment.md")"
+    done | sed '$d'
 }
 
 # Sync directory contents: copy src/* into dest/, remove dest entries absent from src.
@@ -271,8 +286,6 @@ sync_opencode() {
     if [[ -f "$OPENCODE_CONFIG" ]]; then
         copy_file "$OPENCODE_CONFIG" "$global/opencode.jsonc"
     fi
-
-    copy_file "$SOURCE_DIR/AGENTS.md" "$global/AGENTS.md"
     ok "opencode (~/.config/opencode)"
 }
 
@@ -318,25 +331,22 @@ sync_commands() {
 }
 
 sync_rules() {
-    info "Syncing AGENTS.md via agentsync..."
+    info "Building AGENTS.md per harness and syncing via agentsync..."
 
-    mkdir -p "$AGENTSYNC_DIR"
-    if [[ $DRY_RUN -eq 0 ]]; then
-        cp "$SOURCE_DIR/AGENTS.md" "$RULES_FILE"
-    fi
-
-    local py
+    local py build_dir harness
     py="$(agentsync_python)"
+    build_dir="$(mktemp -d)"
+    for harness in "${HARNESSES[@]}"; do
+        build_rules "$harness" > "$build_dir/$harness.md"
+    done
 
-    SOURCE_AGENTS="$SOURCE_DIR/AGENTS.md" RULES_FILE="$RULES_FILE" DRY_RUN="$DRY_RUN" "$py" <<'PY'
+    BUILD_DIR="$build_dir" DRY_RUN="$DRY_RUN" "$py" <<'PY'
 import os
 import sys
 from pathlib import Path
 
 dry_run = os.environ.get("DRY_RUN") == "1"
-rules_path = Path(os.environ["RULES_FILE"])
-source_path = Path(os.environ["SOURCE_AGENTS"])
-content = (rules_path if rules_path.exists() else source_path).read_text(encoding="utf-8")
+build_dir = Path(os.environ["BUILD_DIR"])
 
 try:
     from agentsync.tools import get_tool
@@ -346,16 +356,17 @@ except ImportError:
 
 home = Path.home()
 targets = [
-    ("agents_md", home / ".agents/AGENTS.md"),
-    ("agents_md", home / ".config/opencode/AGENTS.md"),
-    ("agents_md", home / ".codex/AGENTS.md"),
-    ("claude_md", home / ".claude/CLAUDE.md"),
-    ("cursor_mdc", home / ".cursor/rules/global-agents.mdc"),
+    ("generic", "agents_md", home / ".agents/AGENTS.md"),
+    ("generic", "agents_md", home / ".config/opencode/AGENTS.md"),
+    ("generic", "agents_md", home / ".codex/AGENTS.md"),
+    ("generic", "claude_md", home / ".claude/CLAUDE.md"),
+    ("generic", "cursor_mdc", home / ".cursor/rules/global-agents.mdc"),
+    ("pi", "agents_md", home / ".pi/agent/AGENTS.md"),
 ]
 
-for tool_id, dest in targets:
+for harness, tool_id, dest in targets:
     tool = get_tool(tool_id)
-    generated = tool.generate(content)
+    generated = tool.generate((build_dir / f"{harness}.md").read_text(encoding="utf-8"))
     if dry_run:
         action = "exists" if dest.exists() and dest.read_text(encoding="utf-8") == generated else "would update"
         print(f"[dry-run] {action}: {dest}")
@@ -364,6 +375,7 @@ for tool_id, dest in targets:
         dest.write_text(generated, encoding="utf-8")
         print(f"OK: {dest}")
 PY
+    rm -rf "$build_dir"
 }
 
 show_status() {
@@ -380,6 +392,7 @@ show_status() {
         "$HOME/.codex/AGENTS.md"
         "$HOME/.claude/CLAUDE.md"
         "$HOME/.cursor/rules/global-agents.mdc"
+        "$HOME/.pi/agent/AGENTS.md"
         "$HOME/.agents/skills"
         "$HOME/.config/opencode/skills"
         "$HOME/.config/opencode/command"
@@ -389,14 +402,17 @@ show_status() {
         "$HOME/.claude/commands"
     )
 
+    local harness
     for path in "${checks[@]}"; do
+        harness=generic
+        [[ "$path" == "$HOME/.pi/"* ]] && harness=pi
         if [[ -e "$path" ]]; then
             if [[ -d "$path" ]]; then
                 local count
                 count=$(find "$path" -mindepth 1 -maxdepth 1 2>/dev/null | wc -l)
                 echo -e "  ${GREEN}ok${NC}  $path ($count entries)"
-            elif cmp -s "$path" "$SOURCE_DIR/AGENTS.md" 2>/dev/null; then
-                echo -e "  ${GREEN}ok${NC}  $path (matches source)"
+            elif cmp -s "$path" <(build_rules "$harness") 2>/dev/null; then
+                echo -e "  ${GREEN}ok${NC}  $path (matches $harness build)"
             elif [[ "$path" == *"CLAUDE.md" ]] || [[ "$path" == *"global-agents.mdc" ]]; then
                 echo -e "  ${YELLOW}??${NC}  $path (agentsync-generated)"
             else
@@ -427,7 +443,7 @@ pending_agents_changes() {
     ' | sort -t$'\t' -k2
 }
 
-# Deployable ~/.agents entries. AGENTS.md is excluded: sync_rules rewrites it via agentsync.
+# Deployable ~/.agents entries. AGENTS.md is excluded: sync_rules writes it via agentsync.
 agents_chezmoi_targets() {
     local item
     for item in "$SOURCE_DIR"/*; do
