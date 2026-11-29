@@ -22,6 +22,32 @@ user ↔ supervisor ↔ planner ↔ orchestrators + scouts ↔ coders ↔ review
 - Everything runs in the factory (`agent-factory`): the `factory` tool, or the CLI `factory <action> '<json>'` (`factory --help`, `factory <action> --help`). Nothing runs as a subagent
 - The factory does by itself whatever state can tell it: it starts the planner and the orchestrators, declares each wave when it can start, tests at fixed stages, retries interrupted work once, fixes a wave's minor findings, removes acceptance tests, keeps the list of open points, lands the plan
 
+## What a plan goes through
+
+```
+plan file ─▶ planning ─▶ per wave, side by side:
+goals        planner      orchestrating ─▶ building ─▶ reviewing ─▶ merging ─▶ central branch ─▶ landed
+             scouts map   orchestrator     coders,     the wave     all suites,                  when the last
+             the code,    writes           a review    as a whole   then one merge               wave ended
+             cuts waves   contracts,       per task
+                          tasks, tests
+```
+
+- Stages overlap: a task starts the moment its orchestrator wrote it
+- The factory tests at fixed stages (the type check after a turn, the tests a change reaches when a task merges, every suite once before the wave merges). Nobody asks for a test run
+
+## Terms
+
+| Term | What it is | In the factory |
+|---|---|---|
+| **Goal** | One thing the user wants, as requirements. You write it and report by it | an entry of the plan file, with an id |
+| **Execution plan** | The planner's cut of the goals into waves, with their order | `plans.get` shows it; waves not started are `planned` |
+| **Wave** | What is built, reviewed and merged together | tag `<milestone>/<wave>`, formed by the planner |
+| **Milestone** | A group of waves. When its last wave ended you and the planner get a turn | first segment of the tag |
+| **Contract** | What agents share about a design, as facts | `run/contract/<name>` in the plan's store, written by orchestrators |
+| **Map** | Facts about the code, by subject, for every agent | written by scouts and orchestrators, curated by the planner |
+| **Open point** | A finding or note nobody handled yet | `plans.report` lists them |
+
 ## 1. Write the goals
 
 A goal is one thing the user wants, as the user would check it. Nothing else.
