@@ -45,7 +45,9 @@ declared ─▶ scouting ─▶ advising ─▶ building ─▶ reviewing ─▶
 ## 1. Plan
 
 1. **Requirements**: what the user must be able to do or see afterwards, and the constraints. Nothing about code
-2. **Waves**: group the requirements that should land together. Tracks and milestones where they help reading
+2. **Waves**: one concern per wave: the requirements that belong to one thing and should land together. Tracks and milestones where they help reading
+   - This is what makes work run side by side: waves on different concerns touch different code and build in parallel, tasks inside one wave mostly wait for each other
+   - Many small waves beat one large one: a late failure holds back only its own wave
    - Order (`after`) only where one requirement is meaningless before another
    - A wave that makes the factory or the gates faster runs first and is merged and live before the rest starts
 3. **Anything the user will look at** (a screen, a layout, an output format): show a sketch and get a yes before declaring. This is the one question to the user
@@ -72,7 +74,7 @@ Declare every wave up front with `waves.start`; later waves wait with `after`.
   - one concern per task
 - **`request`** (the reviewer's instructions): only what is special to this wave. Its standing rules come from the factory
 - **`contracts`**: `core` and the ones you wrote. The advisor adds its own
-- One purpose per wave: unrelated work is its own wave, so one slow task holds nothing back
+- A new concern is a new wave, also while others run. A new requirement for a running wave's own concern goes to that wave (`waves.update` of its goal): its advisor cuts it into tasks
 - No wave generates load on purpose (a benchmark, a test loop) while others run: it runs alone
 - A wave in another repository cannot wait for this one: declare it when the wave it needs has merged
 
