@@ -13,7 +13,7 @@ user ↔ supervisor ↔ planner ↔ orchestrators + scouts ↔ coders ↔ review
 |---|---|---|---|
 | **Supervisor** (you) | the user's requirements | the plan file: goals in order | no |
 | **Planner** | the plan file and the map | the execution plan: waves, their order, what runs side by side, a reading list per wave | only for the cut |
-| **Orchestrator** (one per wave, side by side; the factory still calls it advisor in places) | a wave | architecture, contracts, tasks with their tests; answers its coders | what it decides on |
+| **Orchestrator** (one per wave, side by side) | a wave | architecture, contracts, tasks with their tests; answers its coders | what it decides on |
 | **Scout** | a concern | map facts for everyone | broad |
 | **Coder** | a task | one commit | its files |
 | **Reviewer** | a change | a verdict: the quality gate | the change |
@@ -120,7 +120,7 @@ End the turn with one line of state. The factory reports into this session what 
 ## 6. Finish
 
 1. The plan lands by itself when its last wave ended: the factory proves the central branch and merges it into the plan's target branch (a local branch), without pushing. A refusal reaches you with its detail: fix the cause, then `plans.finish {plan}`
-2. **Retro**, saved as `run/retro.md`, one page: `plans.report {plan}` gives the numbers by goal, `run/feedback` the agents' complaints
+2. **Retro**, saved as `run/retro.md`, one page: `plans.report {plan}` and `run/report.md` give the numbers by goal and wave (thinking level, orchestrator tokens, review outcome), `run/feedback` the agents' complaints
    - the costliest problems as a table: problem, cost, proposed edit (this skill, `AGENTS.md`, the repository, the factory, the environment) or "no action"
    - what worked
 3. **Final overview**, the last message, saved as `run/overview.md`: what the user needs to understand the new system
