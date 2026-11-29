@@ -63,9 +63,25 @@ declared ─▶ scouting ─▶ advising ─▶ building ─▶ reviewing ─▶
 
 Declare every wave up front with `waves.start`; later waves wait with `after`.
 
-- **A wave with a `goal`** is advised. The goal holds:
-  - the requirements and constraints of this wave, as the user would check them
+- **A wave with a `goal`** is advised. The goal is bullets under fixed headings, nothing else:
+  - `Today`: what is wrong or missing, one or two bullets, only when the requirements need it
+  - `Requirements`: one bullet each, as the user would check it
+  - `Constraints`: what must stay, the docs that rule it
   - no steps, no order, no split into tasks, no file names: the advisor decides those from the code
+
+  ```
+  tag: ui/factory/views          (track ui, milestone factory, wave views)
+  goal:
+    ## Today
+    - The waves tree shows one stage word per wave and no advisor
+    ## Requirements
+    - Every active stage of a wave shows as words, whatever the factory's view lists
+    - The plan's advisor is one row above its waves: what it does now, what waits for it
+    - A click on the advisor row opens its detail
+    ## Constraints
+    - `.docs/ui.md`; no new dependency; the factory itself is not changed here
+  ```
+- A wave of two or three obvious tasks is cheaper with `tasks`: advising costs more than they do
 - **A wave with `tasks`** has no advisor: only for work you can state completely without reading code (a named fix with its finding, a config change). Per task:
   - `title`: a conventional commit subject, it becomes the commit
   - `request`: what changes and why, and done as behaviour
