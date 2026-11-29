@@ -14,6 +14,8 @@
 # - JS: every `node_modules` of the primary checkout is cloned with `agent-subvol`: a btrfs snapshot when it is a
 #   subvolume there (instant, `agent-subvol ensure` makes it one), else a copy-on-write copy. `--background` returns
 #   before these finish: each `node_modules` appears once it is complete
+#   When every cloned `node_modules` belongs to the same lockfile as in the worktree, `<git dir>/agent-worktree.packages`
+#   lists them: a setup step may skip its install then. No file: install as usual
 # - Submodules: the files of every submodule the primary checkout has initialised are copied copy-on-write, as they
 #   are there, without their `.git`
 # - remove: git refuses a worktree with modified or untracked files unless `--force`. `--delete-branch` deletes the
@@ -32,15 +34,38 @@ node_modules_dirs() {
     (cd "$primary" && find . -mindepth 1 -maxdepth 4 \( -name .git -o -name .venv \) -prune -o -name node_modules -prune -print) | sed 's|^\./||'
 }
 
+LOCKFILES=(bun.lock bun.lockb package-lock.json pnpm-lock.yaml yarn.lock)
+
+# True when the package directory's lockfile in the worktree is the primary checkout's, byte for byte.
+has_same_lockfile() {
+    local primary_dir="$1" worktree_dir="$2" lockfile
+    for lockfile in "${LOCKFILES[@]}"; do
+        [[ -f "$primary_dir/$lockfile" ]] || continue
+        cmp -s "$primary_dir/$lockfile" "$worktree_dir/$lockfile"
+        return
+    done
+    return 1
+}
+
 copy_node_modules() {
-    local worktree="$1" relative target
+    local worktree="$1" relative target package_dir are_packages_current=1 cloned=()
     while IFS= read -r relative; do
         target="$worktree/$relative"
         # Only where the worktree has the package directory, and no packages yet.
         [[ -d "$(dirname "$target")" && ! -e "$target" ]] || continue
         # A repository's own setup step may have made it meanwhile: only that failure is fine.
-        agent-subvol clone "$primary/$relative" "$target" 2> /dev/null || [[ -e "$target" ]]
+        if agent-subvol clone "$primary/$relative" "$target" 2> /dev/null; then
+            cloned+=("$relative")
+            package_dir="$(dirname "$relative")"
+            has_same_lockfile "$primary/$package_dir" "$worktree/$package_dir" || are_packages_current=0
+        else
+            [[ -e "$target" ]]
+            are_packages_current=0
+        fi
     done < <(node_modules_dirs)
+    if ((are_packages_current && ${#cloned[@]} > 0)); then
+        printf '%s\n' "${cloned[@]}" > "$(git -C "$worktree" rev-parse --absolute-git-dir)/agent-worktree.packages"
+    fi
 }
 
 # git would clone each submodule again over the network. The primary checkout already holds the files.
