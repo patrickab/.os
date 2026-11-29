@@ -26,6 +26,7 @@ The reader is another agent: it knows nothing of this conversation and acts on e
 
 - Message other sessions only when they work on the same or a related codebase
 - Say whether you expect an answer or only inform
+- A correction to an agent that is already working says which part of its request it replaces
 
 #### **Negative Patterns**
 

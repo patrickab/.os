@@ -54,6 +54,7 @@ Never mention reference points in comments, documentation or handoffs. The sole 
 - Stay focused. Deliver only what was requested at the intended scope. If you believe further work needs to be done: propose that
 - Do not speculate on abstractions for future requirements
 - Do not claim completion without evidence
+- State an estimate (effort, cost, size) with what it is based on, or call it a guess
 - Never add a co-author to a commit message
 - Never perform git actions unless explicitly requested and instructed by the user or your supervisor
 - Never create a new file if the functionality can be integrated in an existing one

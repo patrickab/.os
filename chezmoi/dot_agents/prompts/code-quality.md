@@ -45,6 +45,7 @@ Apply established software engineering principles. They are named here because e
   - You are encouraged to propose a refactoring you see: name it with a justification and the estimated effort
 - When debugging, reproduce first and fix the root cause
   - Never make a check pass by weakening it: no skipped test, type-ignore or broad `except`
+- Before removing a path a user can reach, ask the owner. Usage by agents is not evidence that nobody needs it
 - Do not add a dependency without asking
 - Never print, log or commit secrets
 
@@ -232,6 +233,7 @@ coolest_designs = mean_rise_per_design.sort("temperature_rise_kelvin").head(10)
 - Fail fast: an error surfaces where it is caused, not three calls later
   - Check inputs directly after entering a function or method, and when initializing a class
   - Fail in the core modules themselves: they do not rely on a caller having checked
+  - Only fail fast where incorrect data or (user) input can reasonably be assumed: no checks for cases that cannot occur
 - Raise a specific exception with a message that says what was wrong and what was expected
 - Never catch an exception just to continue, and never substitute a fallback value silently
 
@@ -445,6 +447,16 @@ A test is worth writing when a mistake would stay invisible: the code can be wro
 - **Lasting tests** stay in the repository and protect core behaviour that must not change
   - A test earns its place when it covers a contract, a bug that happened, or behaviour a later change breaks easily
 - Never change or delete an existing test without approval. A test that fails because the intended behaviour changed is reported, not bent
+
+**How to write a test**
+
+- Test what someone relies on, through the surface they use (the state they read, the commit that lands), never an internal shape or a call order
+- Fake only the boundary you do not own (the model, the network, a CLI), never your own code
+- One fact, one test, at the lowest layer that can show it
+  - A table for its cases, not a test per clause
+- Never assert wording, the order of logs or argv: assert the state
+- Each test owns its world (temp dir, ids, processes), waits on events instead of time, and never reaches the network, a real model, real state or other processes
+  - A test that starts a detached process proves it leaves none behind
 
 **Positive Examples (worth a test)**
 

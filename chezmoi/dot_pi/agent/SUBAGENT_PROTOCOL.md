@@ -1,6 +1,6 @@
 # Parallel work protocol
 
-How parallel agent work (the `parallelize-plan` skill) is set up, and why. A single subagent without a plan needs none of this: `AGENTS.md`, section 8. The binding rules live in the files under "Where it is defined": change them there, then bring this page in line.
+How parallel agent work (the `parallelize-plan` skill) is set up, and why. A single subagent without a plan needs none of this: `dot_agents/prompts/agent-communication.md`. The binding rules live in the files under "Where it is defined": change them there, then bring this page in line.
 
 ## Goal
 
@@ -83,7 +83,7 @@ Sources in `~/.os/chezmoi/`, deployed by chezmoi.
 | What | Source |
 |---|---|
 | The protocol itself | `dot_agents/skills/parallelize-plan/SKILL.md` |
-| Testing, waiting, long-running processes, plain subagent use | `dot_agents/AGENTS.md`, sections 2 "Testing", 5 "Waiting", 7, 8 |
+| Testing, long-running processes, plain subagent use | `dot_agents/prompts/`: `code-quality.md` "Testing & verification", `core.md` "Long-running processes" with `harness-pi.md` and `harness-generic.md`, `agent-communication.md` |
 | Working in a worktree (overlay venv, packages, submodules) | `dot_agents/skills/worktree/SKILL.md` |
 | Models, thinking and tools of scouts | `dot_pi/agent/modify_settings.json` (`subagents`) |
 | Models of coders and reviewers | the factory's settings per repo (`factory settings.get`) |
