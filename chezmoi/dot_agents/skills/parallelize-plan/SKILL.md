@@ -19,24 +19,13 @@ description: Supervise the implementation of an approved plan through the agent 
 | Declare | every wave up front, later ones wait with `after` | 4 |
 | React | end the turn, act on each factory report | 4 |
 | Collect | after each merge: findings, change requests, risks | 4 |
-| Finish | smoke run, approved merge, retro, final overview | 4, 8, 9 |
+| Finish | smoke run, approved merge, retro, final overview | 4, 7, 8 |
 
-The run is autonomous: the rules for the supervisor and the user are in section 7.
-
-**Simplest solution first.**
-
-- Always look for the simplest and most maintainable solution: little code, easy to follow, one way to do a thing
-- A codebase nobody can keep in their head is a cost every later task pays
-- This holds for the supervisor's designs, the coders' code and the tests alike
+The run is autonomous: the rules for the supervisor and the user are in section 6.
 
 **Where things run**
 
-- **Coders, the reviewer and scouts run in the factory** (`agent-factory`):
-  - a coder per task in its own worktree
-  - gates and tests at fixed stages (section 4)
-  - one commit per task
-  - every task is reviewed before it merges, then the wave as a whole
-  - Reach it with the `factory` tool, the MCP tool, or the CLI `factory <action> '<json>'` (`factory --help`, `factory actions <name>`)
+- **Coders, the reviewer and scouts run in the factory** (`agent-factory`): reach it with the `factory` tool, the MCP tool, or the CLI `factory <action> '<json>'` (`factory --help`, `factory actions <name>`)
 - **Memory** is `memory-store` (CLI `memory-store`, or its MCP tools): the plan, the contracts, the map
 - Nothing runs as a subagent
 
@@ -112,14 +101,12 @@ central branch ◀── every approved wave merges here
 - **Central branch and worktree** through the `worktree` skill, never the user's primary checkout: every approved wave merges here
   - it starts from the primary checkout's current state
     - Uncommitted work that belongs to the plan comes along as a snapshot (`git stash create`), unrelated uncommitted work stays out; say which in the contract
-  - it holds the repo's committed `factory.yaml` (`factory config.get`), and factory models are set (`factory models.get`)
   - **prove the gates before the first wave**: `gates.prove {repo, branch}`
     - `failing`: fix it on the central branch first
     - `flaky`: note the names in the core contract
 - **Dependencies**: the supervisor adds them on the central branch as a commit of its own, and smoke-imports them, before the waves that need them start
 - **Contract `core`** (every wave gets it):
   - services and data nobody touches
-  - the agent rules (section 5), written once here, never repeated in requests
 
 ## 3. Scout, then contracts
 
@@ -154,7 +141,7 @@ The supervisor decides about code it has seen. Breadth comes from scouts, the li
    - declare with `waves.start` (fields: see the tool). What goes into them:
      - `tag`: `<track>/<milestone>/<wave>`, as deep as the plan
      - `title`: what the wave delivers, as a conventional commit subject: a squashed wave lands under it
-     - `request`: the reviewer's instructions (section 6)
+     - `request`: the reviewer's instructions (section 5)
      - `contracts`: the names of the contracts its coders work by
      - `overrides.branch`: the central branch
      - a task's `model`: `"small"` for an easy task
@@ -162,13 +149,10 @@ The supervisor decides about code it has seen. Breadth comes from scouts, the li
      - the named map memories
      - the task's description
      - what done looks like, as behaviour
-     - "files of an interrupted predecessor may exist: verify them, then continue"
      - The contracts are named to the coder by the factory
-   - **a request never asks for a test run**: the factory tests at fixed stages, each one only what it needs (the type check after a turn, the tests the change reaches when the task merges, every suite once before the wave merges)
-     - A coder runs the one test file it is changing, through the queue (`factory slot -- <command>`), nothing more
+   - **a request never asks for a test run**: the factory tests at fixed stages, each one only what it needs
    - **tasks that touch the same files run in sequence** (`after`), never side by side: each parallel pair costs a conflict round at merge
      - When unsure which files a task touches, order them
-     - The factory keeps running tasks in step with what merges below them, resolves conflicts where both sides only added lines, and starts a conflict task for the rest
      - Two waves that share a structure both name it in their contract (see 3)
    - **one concern per task, one purpose per wave**: an addition to running work is a new task, not a message to a running coder
      - Unrelated work goes into its own wave, so one slow task does not hold the rest back
@@ -185,8 +169,7 @@ The supervisor decides about code it has seen. Breadth comes from scouts, the li
    | a coder asks (`waiting_answer`) | read the code the question is about, decide, answer with `tasks.message`. An answer that changes a contract: `contracts.apply` first |
    | a task is `blocked` or interrupted | read why (`tasks.get`), then `tasks.message` with what to change, `tasks.retry`, or `tasks.cancel` and `waves.add` a differently cut task |
    | the wave is `rejected` | read the lines each blocker and major finding cites. Decide each, cut them into one fix task, `waves.add`. Minor findings: into the same task when it touches the file anyway, else into the closing wave |
-   | the wave is `blocked` | `conflict` (two conflict tasks did not settle it): section 7 · `gates`: read the log; load or a flaky test: `waves.retry`, else `waves.add` a fix task · `infra`: fix the cause, `waves.retry` |
-   | tasks can never start | their predecessor was cancelled: `waves.add` a replacement, or `waves.cancel` |
+   | the wave is `blocked` | `conflict` (two conflict tasks did not settle it): section 6 · `gates`: read the log; load or a flaky test: `waves.retry`, else `waves.add` a fix task · `infra`: fix the cause, `waves.retry` |
    | the reviewer notes something or started a fix task | information: act only when it changes a contract or the plan |
    | a contract change reached done tasks | decide whether a follow-up task is needed (`waves.add`) |
 
@@ -199,7 +182,7 @@ The supervisor decides about code it has seen. Breadth comes from scouts, the li
    - a second rejection on the same topic: decide the rule yourself, write it into the contract as an invariant, and give the fix task that rule, not the reviewer's smallest fix
    - a factory without reports (the wave was declared outside a Pi session): dispatch `factory tasks.wait '{"wave": "<id>"}'` as a background command that wakes the session, then end the turn
 4. **Collect** after a merge: the minor findings and the change requests and risks at the end of each task's last message (`waves.get`, `tasks.get`)
-   - Decide each, write accepted ones into the contract, open ones into the closing wave
+   - Decide each, write accepted ones into the contract (the reviewer gets it and does not raise them again), open ones into the closing wave
    - The wave shrinks to one line in its contract
 
 **After the last wave**
@@ -209,28 +192,7 @@ The supervisor decides about code it has seen. Breadth comes from scouts, the li
 3. then the retro
 4. then the final overview
 
-## 5. Agent rules (go into the contract `core`)
-
-- **Done** means the behaviour the request describes is there
-  - The factory runs the gates after your turn, the tests your change reaches when the task merges, and commits for you: do not run them yourself
-  - Run only the test file you are changing, through `factory slot -- <command>`
-- **Simple**: a contract that seems to force more code than the problem needs: ask, the contract may be wrong
-- **Ask** the supervisor (`factory_ask_supervisor`) when a decision changes a contract, contradicts one, risks data, or reaches outside your files
-  - Otherwise take the conservative choice and name it
-  - A file another task owns: build against the contract instead, and say so
-- **Scout** (`scout` tool) instead of reading code in bulk
-- **Never**:
-  - manifests or lockfiles (name the dependency)
-  - the user's running services
-  - code copied in from another branch
-- **Map**: `update` a fact you found wrong, `add` what the next agent would have to rediscover
-- **Last message**, state only:
-  - contract change requests with exact shapes
-  - points of your task you left to another task, by name
-  - open risks
-- **Feedback** (`feedback` tool): one call per problem with the request, the contract, the tools or the environment that cost runtime or context: `kind`, `what`, `cost`, `suggestion`
-
-## 6. Reviewer (the wave's `request`)
+## 5. Reviewer (the wave's `request`)
 
 The reviewer is the quality gate: no wave reaches central without its approval.
 
@@ -243,7 +205,6 @@ The reviewer is the quality gate: no wave reaches central without its approval.
   - the plan and docs in the repository
   - `.docs/architecture.md` and `.docs/module-map.md` where they exist
 - **What the wave was meant to deliver**, point by point: a point no task delivered is a finding
-- **What is accepted** and must not be reported again
 - **What to judge**:
   - follows the repo's code and project standards (`AGENTS.md`) and the contracts
   - a contract that forces needless code is a finding against the contract, told to the supervisor (`notify_supervisor`)
@@ -251,15 +212,9 @@ The reviewer is the quality gate: no wave reaches central without its approval.
   - test gaps: behaviour the wave adds or changes that no test would catch if it broke
   - **tests that test their own stand-in**: a stub or a hand-made node the test invented instead of the real target
   - **every list that enumerates a value the wave added** (a state, an event kind, a tool) holds it
+- **What a blocker or major finding carries**: an executed failing scenario where one exists, and the smallest fix
 
-**How the reviewer rules**
-
-- Reject only for a blocker or major finding, each with `file:line`, an executed failing scenario where one exists, and the smallest fix
-  - Minor findings are kept and reject nothing
-- It never edits code
-  - It may scout, give `feedback`, tell the supervisor something (`notify_supervisor`) and start up to three `fix:` tasks itself (`start_fix`) for findings that need no decision
-
-## 7. Supervisor rules
+## 6. Supervisor rules
 
 **How to work**
 
@@ -276,8 +231,7 @@ The reviewer is the quality gate: no wave reaches central without its approval.
 - **A conflict the factory did not settle** (`blocked: conflict`):
   - rebase the wave's branch in a worktree of your own (never in the factory's review worktree)
   - read both sides before choosing
-  - run the gates on the result (a clean merge can still lose a field: only the gates show it)
-  - then `waves.retry`
+  - then `waves.retry`: it runs the merge gates on the result
 
 **Git, processes and cleanup**
 
@@ -294,7 +248,7 @@ The reviewer is the quality gate: no wave reaches central without its approval.
   - Take the conservative choice and record it; the factory records every settling action as a decision (`decisions.list`)
   - The one message the user reads is the final overview
 
-## 8. Retro (last)
+## 7. Retro (last)
 
 - Read `run/feedback` and the reviews
 - Write `run/retro.md`, one page:
@@ -302,7 +256,7 @@ The reviewer is the quality gate: no wave reaches central without its approval.
   - what worked
 - The user reads it when they want and asks for the edits they approve
 
-## 9. Final overview (the last message, also saved as `run/overview.md`)
+## 8. Final overview (the last message, also saved as `run/overview.md`)
 
 What the user needs to understand how the new system works, at a high level. It is the text they read now and look up later.
 
