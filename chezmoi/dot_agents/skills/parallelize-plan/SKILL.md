@@ -90,6 +90,7 @@ constraints:
 | A task of an orchestrated wave | say what is wanted with `waves.message`; its orchestrator decides how |
 
 - A started wave is never regrouped. A merged wave is never changed: the fix is a new goal
+- Change a running wave (its goal, tasks, contracts) only in an emergency: a defect, or work that would be thrown away. Every change wakes its orchestrator and notifies its coders. A refinement goes to a wave not started; collect several and write them once
 - Never message a running coder with new work
 
 ## 4. React
