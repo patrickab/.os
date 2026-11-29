@@ -29,7 +29,9 @@ SOURCE_DIR="$DOTFILES_DIR/chezmoi/dot_agents"
 OPENCODE_CONFIG="$DOTFILES_DIR/chezmoi/dot_config/opencode/opencode.jsonc"
 PROMPTS_DIR="$SOURCE_DIR/prompts"
 # Fragments every harness gets, in order. harness-<name>.md follows them.
-SHARED_FRAGMENTS=(user-communication agent-communication core code-quality documentation)
+SHARED_FRAGMENTS=(user-communication agent-communication core documentation)
+# Pi gets code-quality on demand: pi --append-system-prompt ~/.agents/prompts/code-quality.md
+GENERIC_ONLY_FRAGMENTS=(code-quality)
 HARNESSES=(generic pi)
 CHEZMOI_SOURCE="$DOTFILES_DIR/chezmoi"
 AGENTS_TARGET="$HOME/.agents"
@@ -98,7 +100,7 @@ require_source() {
         exit 1
     fi
     local fragment
-    for fragment in "${SHARED_FRAGMENTS[@]}" "${HARNESSES[@]/#/harness-}"; do
+    for fragment in "${SHARED_FRAGMENTS[@]}" "${GENERIC_ONLY_FRAGMENTS[@]}" "${HARNESSES[@]/#/harness-}"; do
         if [[ ! -f "$PROMPTS_DIR/$fragment.md" ]]; then
             err "Missing prompt fragment $PROMPTS_DIR/$fragment.md"
             exit 1
@@ -109,7 +111,9 @@ require_source() {
 # Print the AGENTS.md of a harness (generic|pi): its fragments, one blank line between.
 build_rules() {
     local harness="$1" fragment
-    for fragment in "${SHARED_FRAGMENTS[@]}" "harness-$harness"; do
+    local fragments=("${SHARED_FRAGMENTS[@]}")
+    [[ $harness == generic ]] && fragments+=("${GENERIC_ONLY_FRAGMENTS[@]}")
+    for fragment in "${fragments[@]}" "harness-$harness"; do
         # $(...) drops trailing newlines, so every fragment ends the same way
         printf '%s\n\n' "$(cat "$PROMPTS_DIR/$fragment.md")"
     done | sed '$d'

@@ -2,10 +2,13 @@
  * omp-style minimal input bar: a `❯` prompt without borders and one status line below it.
  *
  * - Status line: thinking glyph and model · cwd · branch · context `247k 24.7%` · cost at API pricing,
- *   subagent cost from pi-subagents' `cost` RPC as `(+12.34)` · other extension statuses
+ *   delegated cost as `(+12.34)`: subagents from pi-subagents' `cost` RPC plus everything the factory ran for this
+ *   session (`factory sessions.cost`) · other extension statuses
  * - The editor's top or bottom border stays only while it carries content (working indicator, scroll hint)
  */
+import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { promisify } from "node:util";
 import { CustomEditor, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth } from "@earendil-works/pi-tui";
 
@@ -23,6 +26,8 @@ const SUBSCRIPTION_GLYPH = "\u{F067A}";
 const PROMPT_WIDTH = 2;
 const MIN_EDITOR_ROWS = 1;
 const SUBAGENTS_RPC_TIMEOUT_MS = 2_000;
+const FACTORY_TIMEOUT_MS = 5_000;
+const runFile = promisify(execFile);
 const ANSI_PATTERN = /\x1b\[[0-9;]*m/g;
 
 type Rgb = readonly [number, number, number];
@@ -79,6 +84,21 @@ async function requestSubagentCost(pi: ExtensionAPI): Promise<number> {
 	}
 }
 
+/**
+ * What the factory spent for this session (`sessions.cost`: its waves, tasks, planners and scouts); 0 when the
+ * factory is not installed or fails, so the status line still draws.
+ */
+async function requestFactoryCost(sessionId: string): Promise<number> {
+	try {
+		const { stdout } = await runFile("factory", ["sessions.cost", JSON.stringify({ origin: sessionId }), "--json"], {
+			timeout: FACTORY_TIMEOUT_MS,
+		});
+		return (JSON.parse(stdout) as { cost?: number }).cost ?? 0;
+	} catch {
+		return 0;
+	}
+}
+
 /** Status line text for the editor to draw; set by the extension once a session starts. */
 let renderStatus: (width: number) => string = () => "";
 
@@ -103,6 +123,7 @@ class MinimalEditor extends CustomEditor {
 
 export default function minimalUi(pi: ExtensionAPI): void {
 	let subagentCost = 0;
+	let factoryCost = 0;
 	let requestRender = (): void => {};
 
 	function statusLine(ctx: ExtensionContext, branch: string | null, extensionStatuses: ReadonlyMap<string, string>): string {
@@ -121,16 +142,17 @@ export default function minimalUi(pi: ExtensionAPI): void {
 		}
 
 		const isSubscription = ctx.model ? (ctx.modelRegistry.isUsingOAuth?.(ctx.model) ?? false) : false;
-		const subagents = subagentCost > 0 ? ` (+${subagentCost.toFixed(2)})` : "";
-		segments.push(paint(YELLOW, `${isSubscription ? SUBSCRIPTION_GLYPH : "$"} ${sessionCost(ctx).toFixed(2)}${subagents}`));
+		const delegatedCost = subagentCost + factoryCost;
+		const delegated = delegatedCost > 0 ? ` (+${delegatedCost.toFixed(2)})` : "";
+		segments.push(paint(YELLOW, `${isSubscription ? SUBSCRIPTION_GLYPH : "$"} ${sessionCost(ctx).toFixed(2)}${delegated}`));
 
 		// context-usage.ts reports the same context the line above shows.
 		for (const [key, status] of extensionStatuses) if (status && key !== "context-usage") segments.push(paint(DIM, status));
 		return segments.join(paint(DIM, " · "));
 	}
 
-	async function refreshSubagentCost(): Promise<void> {
-		subagentCost = await requestSubagentCost(pi);
+	async function refreshDelegatedCost(ctx: ExtensionContext): Promise<void> {
+		[subagentCost, factoryCost] = await Promise.all([requestSubagentCost(pi), requestFactoryCost(ctx.sessionManager.getSessionId())]);
 		requestRender();
 	}
 
@@ -148,8 +170,8 @@ export default function minimalUi(pi: ExtensionAPI): void {
 				render: () => [],
 			};
 		});
-		void refreshSubagentCost();
+		void refreshDelegatedCost(ctx);
 	});
-	pi.on("agent_settled", () => void refreshSubagentCost());
-	pi.on("session_tree", () => void refreshSubagentCost());
+	pi.on("agent_settled", (_event, ctx) => void refreshDelegatedCost(ctx));
+	pi.on("session_tree", (_event, ctx) => void refreshDelegatedCost(ctx));
 }
