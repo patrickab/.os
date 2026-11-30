@@ -9,6 +9,8 @@ description: Help the user organize ideas and turn them into specifications the 
 
 ## Start
 
+The brainstorm lives in the repository's memory store `<repo dir>/brainstorm` (under `~/.pi/memory_store`), shared by every session of that repository. `brainstorm.open` uses it when it exists and creates it when not; never write its files by hand.
+
 `factory brainstorm.open {repo}` once per session: the session becomes a brainstorm session and gets the `brainstorm` tool and, at every user turn, the diff of what changed since your last turn (the user's own edits included). Read that diff before you answer.
 
 ## The chain
