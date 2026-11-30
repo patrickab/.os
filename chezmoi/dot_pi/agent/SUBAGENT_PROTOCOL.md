@@ -1,6 +1,6 @@
 # Parallel work protocol
 
-How parallel agent work (the `parallelize-plan` skill) is set up, and why. A single subagent without a plan needs none of this: `dot_agents/prompts/agent-communication.md`. The binding rules live in the files under "Where it is defined": change them there, then bring this page in line.
+How parallel agent work (the `factory` skill) is set up, and why. A single subagent without a plan needs none of this: `dot_agents/prompts/agent-communication.md`. The binding rules live in the files under "Where it is defined": change them there, then bring this page in line.
 
 ## Goal
 
@@ -10,7 +10,7 @@ High-quality, conflict-free parallel work at low token cost, with quality gates 
 
 | Part | Does | Where |
 |---|---|---|
-| `parallelize-plan` skill | the orchestration: how a plan becomes tracks, waves and tasks, who decides what | `dot_agents/skills/parallelize-plan/SKILL.md` |
+| `factory` skill | the orchestration: how a plan becomes tracks, waves and tasks, who decides what | `dot_agents/skills/factory/SKILL.md` |
 | `agent-factory` | the execution: a task in its own worktree, gates after every turn, tests in the merge queue, review, merge | `github.com/patrickab/agent-factory` (`factory` CLI, MCP server, Pi extension) |
 | `memory-store` | the memory: contract, map of the codebase, plan descriptions, feedback | `github.com/patrickab/memory-store` (`memory-store` CLI, MCP server) |
 
@@ -82,7 +82,7 @@ Sources in `~/.os/chezmoi/`, deployed by chezmoi.
 
 | What | Source |
 |---|---|
-| The protocol itself | `dot_agents/skills/parallelize-plan/SKILL.md` |
+| The protocol itself | `dot_agents/skills/factory/SKILL.md` |
 | Testing, long-running processes, plain subagent use | `dot_agents/prompts/`: `code-quality.md` "Testing & verification", `core.md` "Long-running processes" with `harness-pi.md` and `harness-generic.md`, `agent-communication.md` |
 | Working in a worktree (overlay venv, packages, submodules) | `dot_agents/skills/worktree/SKILL.md` |
 | Models, thinking and tools of scouts | `dot_pi/agent/modify_settings.json` (`subagents`) |

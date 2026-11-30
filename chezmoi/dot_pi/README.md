@@ -55,7 +55,7 @@ CLI, `factory-mcp`, Pi extension). It runs a coding task on its own in a Pi sess
 - **Installed by** `run_onchange_after_install-agent-factory.sh`: clones it to `~/git/agent-factory`, installs its
   packages and links `factory` and `factory-mcp` into `~/.local/bin`. Update: `git pull` there.
 - **Loaded by Pi** as a package: the `../../git/agent-factory` line in `agent/modify_settings.json`.
-- **Used by** the `parallelize-plan` skill and gigachad-bot's factory board
+- **Used by** the `factory` skill and gigachad-bot's factory board
   ([`.docs/agent-factory.md`](https://github.com/patrickab/gigachad-bot/blob/master/.docs/agent-factory.md)).
 
 ## omp-ui
