@@ -77,7 +77,15 @@ fi
 echo "==> Setting prefs in Zen profiles..."
 # network.lna.enabled: no Local Network Access blocking
 # zen.view.grey-out-inactive-windows: unfocused windows stay normal (looks off when tiled)
-PREFS=(network.lna.enabled zen.view.grey-out-inactive-windows)
+# zen.view.compact.outside-window-edge-offset.*: compact mode shows the sidebar when the mouse is
+#   up to 200/100 px *outside* the window; tiled, that is the neighbouring window, and the sidebar
+#   gets stuck open. 0 = only the window's own edge.
+PREFS=(
+  network.lna.enabled=false
+  zen.view.grey-out-inactive-windows=false
+  zen.view.compact.outside-window-edge-offset.horizontal=0
+  zen.view.compact.outside-window-edge-offset.vertical=0
+)
 found=0
 for base in \
   "$HOME/.config/zen" \
@@ -92,8 +100,9 @@ for base in \
     found=1
     userjs="${profile%/}/user.js"
     touch "$userjs"
-    for name in "${PREFS[@]}"; do
-      pref="user_pref(\"$name\", false);"
+    for entry in "${PREFS[@]}"; do
+      name="${entry%%=*}"
+      pref="user_pref(\"$name\", ${entry#*=});"
       if grep -qF "\"$name\"" "$userjs"; then
         sed -i "s|^.*\"${name//./\\.}\".*$|$pref|" "$userjs"
       else
