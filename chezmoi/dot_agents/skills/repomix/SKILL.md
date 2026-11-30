@@ -30,6 +30,9 @@ Generate machine-readable repository context, then create or update three comple
 - Inspect `git status --short`. If included files have uncommitted changes, note that the summaries also reflect working-tree changes. Never imply the recorded commit alone reproduces that content.
 - Inspect repository structure and existing Repomix configuration/ignore rules before choosing inputs. Do not create or change repository configuration for this task.
 
+- **Repository map**: when the memory store has a map for this repository (`~/.pi/memory_store/<repo dir>/map/`, rendered by `factory map` or its `.json` subjects), read its current facts (not retired or stale) as verified evidence on behaviour and contracts. Use them in `architecture.md` and `module-map.md`, verify against source where a fact names a file, and never copy a map fact that the code contradicts
+- **Stable output**: the three docs are part of every agent's cached context. Keep their structure and order stable between runs: change only sections whose source changed, so unchanged parts stay byte-identical
+
 ## 2. Select meaningful inputs
 
 - Include first-party source, entry points, manifests, schemas, launchers, integration adapters, canonical docs, and representative behavior tests.
