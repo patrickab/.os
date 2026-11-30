@@ -1,4 +1,4 @@
-# whkd hotkeys for komorebi. Every binding calls komorebic directly, no helper scripts.
+# whkd hotkeys for komorebi. Bindings call komorebic directly, no helper script files.
 # cmd starts in ~10 ms; powershell took several hundred ms per keypress.
 .shell cmd
 
@@ -17,10 +17,12 @@ win + shift + down       : komorebic move down
 win + shift + return     : komorebic promote
 
 # --- stacks (tabs) ---
-win + alt + left         : komorebic stack left
-win + alt + right        : komorebic stack right
-win + alt + up           : komorebic stack up
-win + alt + down         : komorebic stack down
+# inside a stack: take the window out and move it that way; otherwise: stack with that neighbour
+# ("cd ." resets the exit code so a failed move does not fall through to stack)
+win + alt + left         : komorebic query focused-container-kind | findstr /x Stack >nul && (komorebic unstack & komorebic move left & cd .) || komorebic stack left
+win + alt + right        : komorebic query focused-container-kind | findstr /x Stack >nul && (komorebic unstack & komorebic move right & cd .) || komorebic stack right
+win + alt + up           : komorebic query focused-container-kind | findstr /x Stack >nul && (komorebic unstack & komorebic move up & cd .) || komorebic stack up
+win + alt + down         : komorebic query focused-container-kind | findstr /x Stack >nul && (komorebic unstack & komorebic move down & cd .) || komorebic stack down
 win + alt + g            : komorebic unstack
 win + ctrl + left        : komorebic cycle-stack previous
 win + ctrl + right       : komorebic cycle-stack next
@@ -75,9 +77,10 @@ win + tab                : komorebic cycle-workspace next
 win + shift + tab        : komorebic cycle-workspace previous
 
 # --- terminal ---
-# opens on the monitor komorebi has focused (komorebi tiles a new window where it appears);
-# WezTerm positions relative to a screen by name, e.g. --position=DISPLAY1:100,100
-win + return             : start "" /b powershell -NoProfile -WindowStyle Hidden -Command "$m = (komorebic state | ConvertFrom-Json).monitors; & 'C:\Program Files\WezTerm\wezterm-gui.exe' start --always-new-process ('--position={0}:100,100' -f $m.elements[$m.focused].name)"
+# opens on the monitor komorebi has focused (komorebi tiles a new window where it appears).
+# WezTerm's --position counts from the top-left corner of the whole desktop (not the primary
+# screen, and screen names are not recognised), hence focused corner minus desktop corner.
+win + return             : start "" /b powershell -NoProfile -WindowStyle Hidden -Command "$m = (komorebic state | ConvertFrom-Json).monitors; $s = $m.elements.size; $f = $m.elements[$m.focused].size; & 'C:\Program Files\WezTerm\wezterm-gui.exe' start --always-new-process ('--position={0},{1}' -f ($f.left - ($s.left | Measure-Object -Minimum).Minimum + 100), ($f.top - ($s.top | Measure-Object -Minimum).Minimum + 100))"
 
 # --- window state ---
 win + q                  : komorebic close
@@ -92,5 +95,7 @@ win + shift + oem_minus  : komorebic resize-axis vertical decrease
 win + shift + oem_plus   : komorebic resize-axis vertical increase
 
 # --- komorebi itself ---
-# re-applies komorebi.json, including the scrolling layouts komorebi skips while starting
-win + shift + r          : komorebic reload-configuration
+# re-applies komorebi.json, including the scrolling layouts komorebi skips while starting:
+# komorebi re-reads komorebi.json whenever the file changes, so this only updates its timestamp.
+# (reload-configuration only reads legacy .ahk/.ps1 configs; replace-configuration un-tiles windows)
+win + shift + r          : copy /b "%USERPROFILE%\komorebi.json"+,, "%USERPROFILE%\komorebi.json" >nul

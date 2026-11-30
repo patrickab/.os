@@ -3,7 +3,7 @@
 #   1. Installs komorebi + whkd (tiling + hotkeys), WezTerm, Claude Code, FFmpeg via winget
 #   2. Copies komorebi.json, whkdrc and .wezterm.lua into the Windows user profile
 #   3. Removes everything earlier versions installed (watchdog, helper scripts, shortcuts)
-#   4. Autostart: Startup shortcut runs "komorebic start --whkd" + "komorebic reload-configuration"
+#   4. Autostart: Startup shortcut runs "komorebic start --whkd", then touches komorebi.json
 #   5. Starts komorebi + whkd, or restarts them if their config changed
 # Safe to re-run any time: edit configs in ~/.os/windows/, then re-run. Usage: setup-wsl-windows.sh
 #
@@ -12,9 +12,12 @@
 #                  on the ultrawides, 2 on the laptop; VerticalStack on the side-by-side docked
 #                  screens (scrolled-off columns would show up on the neighbour screen there).
 #                  A new monitor gets an entry there. Dock/undock is komorebi's own monitor handling.
-#   Scrolling      komorebi skips it while starting with more than one monitor connected, but a
-#                  reload applies it: hence the reload in the autostart and on Win+Shift+R.
-#   whkdrc         every hotkey calls komorebic directly
+#   Scrolling      komorebi skips it while starting with more than one monitor connected, but
+#                  applies it when it re-reads komorebi.json, which it does whenever the file
+#                  changes. So the autostart and Win+Shift+R update the file's timestamp.
+#                  (reload-configuration only reads legacy .ahk/.ps1 configs; replace-configuration
+#                  works too but un-tiles every open window.)
+#   whkdrc         hotkeys call komorebic directly
 #   Logs: komorebi writes %TEMP%\komorebi_plaintext.log.<date>
 #   Not tiling after login? Win+R: komorebic start --whkd   Not scrolling? Win+Shift+R
 
@@ -85,9 +88,9 @@ echo "==> Configuring komorebi..."
 # Windows-side user env var: komorebi reads komorebi.json from the user profile
 ps "[Environment]::SetEnvironmentVariable('KOMOREBI_CONFIG_HOME', \$env:USERPROFILE, 'User')"
 komorebic.exe fetch-asc | tr -d '\r' | head -1
-# like "komorebic enable-autostart --whkd", plus the reload that turns on the scrolling layouts;
-# conhost --headless runs the two commands without a console window
-ps "\$s = (New-Object -ComObject WScript.Shell).CreateShortcut('$(wslpath -w "$WIN_STARTUP")\\komorebi.lnk'); \$s.TargetPath = 'conhost.exe'; \$s.Arguments = '--headless cmd /c \"komorebic start --whkd && komorebic reload-configuration\"'; \$s.Save()"
+# like "komorebic enable-autostart --whkd", then (after 3 s) touch komorebi.json so komorebi re-reads
+# it, which turns on the scrolling layouts; conhost --headless runs this without a console window
+ps "\$s = (New-Object -ComObject WScript.Shell).CreateShortcut('$(wslpath -w "$WIN_STARTUP")\\komorebi.lnk'); \$s.TargetPath = 'conhost.exe'; \$s.Arguments = '--headless cmd /c \"komorebic start --whkd && ping -n 4 127.0.0.1 >nul && copy /b %USERPROFILE%\\komorebi.json+,, %USERPROFILE%\\komorebi.json >nul\"'; \$s.Save()"
 green "  Autostart: komorebi + whkd (Startup folder: komorebi.lnk)"
 
 echo "==> Starting komorebi + whkd..."
@@ -100,7 +103,8 @@ else
   taskkill.exe /IM whkd.exe /F >/dev/null 2>&1 || true
   sleep 2
   komorebic.exe start --whkd >/dev/null
-  komorebic.exe reload-configuration   # scrolling layouts, see top of file
+  sleep 3
+  touch "$WIN_HOME/komorebi.json"   # komorebi re-reads it: scrolling layouts, see top of file
   green "  (re)started"
 fi
 
