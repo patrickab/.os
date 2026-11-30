@@ -1,7 +1,11 @@
 ---
-name: parallelize-plan
+name: factory
 description: Supervise the implementation of an approved plan through the agent factory. The supervisor writes the user's requirements as goals into a plan file; the factory's planner cuts them into waves, an orchestrator per wave designs contracts, tasks and tests, coders build, the reviewer gates, the factory merges and lands the plan, without stopping for the user. Use when the user asks to implement a plan, issues or tasks with agents in parallel.
 ---
+
+## 0. Brainstorm first
+
+Load the `brainstorm` skill: it opens the repository's brainstorm and turns ideas into specifications. A plan's goals are the specifications of an approved plan, flushed by `brainstorm.flush`; write goals by hand with `plans.write` only for work that never went through the brainstorm.
 
 ## Roles
 
