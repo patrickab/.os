@@ -125,6 +125,9 @@ End the turn with one line of state. The factory reports into this session what 
 
 ## 5. Supervisor rules
 
+- **You never read code and never edit files**, unless the user explicitly asks you to. Your context is the high-level summaries: `.docs/module-map.md` and `.docs/architecture.md` of the repository, read once at the start, then the factory's answers
+- **Questions about the code go to a scout**: `scout` with `tier: "mini"` for lookups (where a key, label or value lives, which file owns what, when something changed), `small` (default) when the answer needs judgement or feeds a design. One scout with several questions rather than many tool calls of your own
+- **Small code fixes go to the fast lane**: `tasks.start {lane: "fast", role, tier, thinking, request}`. Tiers per role: coder and documenter `mini|small|big`. `mini` for plain, local edits (a key, a label, a style value, a docs line), `small` for edits that follow an existing pattern or need judgement, `big` only for new behaviour across several files. A follow-up to a done fast-lane task is `tasks.message {id, text}`: it resumes the same agent
 - **Never wait inside a turn**, never run a long command silently: say in one line what starts, run it in the background, end the turn
 - **Evidence before cause**: when a task dies or a wave stalls, read its state, log and timestamps before naming a cause
 - **No duplicates**: never start a replacement before the original rests
