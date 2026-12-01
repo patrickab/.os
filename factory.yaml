@@ -1,0 +1,8 @@
+# What the agent factory needs to know about this repo: dotfiles, skills and agent prompts (chezmoi sources).
+# No gates: nothing here builds or has tests. Fast-lane tasks merge as they are; check the result by eye.
+hooks:
+  after_create: []
+  after_merge: []
+gates: []
+task_gates: []
+merge_gates: []
