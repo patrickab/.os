@@ -31,6 +31,8 @@ user ↔ supervisor ↔ planner ↔ orchestrators + scouts ↔ coders ↔ review
 For a quick result that needs no thorough planning, start one task in the fast lane: `tasks.start` with `lane: "fast"`, plus the `role` (`coder`, or `documenter` for pure writing), `tier` and `thinking` you choose per call.
 
 - Fits: straightforward UI changes; specific code edits the user names (e.g. wrap three functions into a class); changes to text, documentation, skills and prompts; small features (e.g. a line chart of cumulative cost over 7, 30, 90 or 360 days for a given dataframe)
+- Tier (`mini|small|big`, no `huge`): `mini` for plain, local edits (a key, a label, a style value, a docs line), `small` for styling, judgement or pattern-following, `big` for new behaviour across several files
+- `mini` needs its model in the factory models list (`models.set`), else `tasks.start` is refused; waves never use it
 - Skipped: planner, architect, orchestrator, review, tests and gates in the round
 - Still happens:
   - The agent gets a reduced system prompt and the module map in its first message
@@ -126,8 +128,8 @@ End the turn with one line of state. The factory reports into this session what 
 ## 5. Supervisor rules
 
 - **You never read code and never edit files**, unless the user explicitly asks you to. Your context is the high-level summaries: `.docs/module-map.md` and `.docs/architecture.md` of the repository, read once at the start, then the factory's answers
-- **Questions about the code go to a scout**: `scout` with `tier: "mini"` for lookups (where a key, label or value lives, which file owns what, when something changed), `small` (default) when the answer needs judgement or feeds a design. One scout with several questions rather than many tool calls of your own
-- **Small code fixes go to the fast lane**: `tasks.start {lane: "fast", role, tier, thinking, request}`. Tiers per role: coder and documenter `mini|small|big`. `mini` for plain, local edits (a key, a label, a style value, a docs line), `small` for edits that follow an existing pattern or need judgement, `big` only for new behaviour across several files. A follow-up to a done fast-lane task is `tasks.message {id, text}`: it resumes the same agent
+- **Questions about the code go to a scout**: `scout` with `tier: "mini"` for lookups (where a key, label or value lives, which file owns what, when something changed; only your scouts may use mini), `small` (default) when the answer needs judgement or feeds a design. One scout with several questions rather than many tool calls of your own
+- **Small code fixes go to the fast lane**: `tasks.start {lane: "fast", role, tier, thinking, request}`. Pick the tier as in the fast-lane section. A follow-up to a done fast-lane task is `tasks.message {id, text}`: it resumes the same agent
 - **Never wait inside a turn**, never run a long command silently: say in one line what starts, run it in the background, end the turn
 - **Evidence before cause**: when a task dies or a wave stalls, read its state, log and timestamps before naming a cause
 - **No duplicates**: never start a replacement before the original rests
