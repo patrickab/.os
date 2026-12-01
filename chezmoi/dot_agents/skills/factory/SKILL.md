@@ -26,6 +26,19 @@ user ↔ supervisor ↔ planner ↔ orchestrators + scouts ↔ coders ↔ review
 - Everything runs in the factory (`agent-factory`): the `factory` tool, or the CLI `factory <action> '<json>'` (`factory --help`, `factory <action> --help`). Nothing runs as a subagent
 - The factory does by itself whatever state can tell it: it starts the planner and the orchestrators, declares each wave when it can start, tests at fixed stages, retries interrupted work once, fixes a wave's minor findings, removes acceptance tests, keeps the list of open points, lands the plan
 
+## The fast lane
+
+For a quick result that needs no thorough planning, start one task in the fast lane: `tasks.start` with `lane: "fast"`, plus the `role` (`coder`, or `documenter` for pure writing), `tier` and `thinking` you choose per call.
+
+- Fits: straightforward UI changes; specific code edits the user names (e.g. wrap three functions into a class); changes to text, documentation, skills and prompts; small features (e.g. a line chart of cumulative cost over 7, 30, 90 or 360 days for a given dataframe)
+- Skipped: planner, architect, orchestrator, review, tests and gates in the round
+- Still happens:
+  - The agent gets a reduced system prompt and the module map in its first message
+  - When it ends, the change merges onto the branch checked out where `tasks.start` ran
+  - The type check runs after the merge: a failure resumes the same session to fix it, and the fix merges the same way
+  - A failure that persists blocks the task: you get its notice
+- Everything larger goes through a plan
+
 ## What a plan goes through
 
 ```
