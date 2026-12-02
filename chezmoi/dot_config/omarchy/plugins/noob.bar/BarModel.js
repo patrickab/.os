@@ -558,7 +558,7 @@ function parseCutouts(text) {
   var parsed
   try {
     parsed = JSON.parse(String(text || ""))
-  } catch (error) {
+  } catch {
     return []
   }
   var panels = parsed && Array.isArray(parsed.panels) ? parsed.panels : []

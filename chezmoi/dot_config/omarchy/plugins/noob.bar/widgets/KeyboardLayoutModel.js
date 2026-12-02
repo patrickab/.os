@@ -64,7 +64,7 @@ function eventKeyboardName(event) {
 
   try {
     if (event && event.parse) parts = event.parse(2)
-  } catch (error) {
+  } catch {
   }
 
   if (!parts) parts = String(event && event.data ? event.data : "").split(",")

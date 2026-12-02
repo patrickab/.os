@@ -52,3 +52,79 @@ if o.dictation_installed and o.dictation_installed() then
   o.bind("SUPER + CTRL + X", "Toggle dictation", "omarchy-dictation toggle")
   o.bind_hold("F9", "Start dictation (push-to-talk)", "omarchy-dictation start", "Stop dictation (push-to-talk)", "omarchy-dictation stop")
 end
+
+-- Infinite scrolling: focus and swap wrap around the ends of the strip.
+-- Windows are laid out on one line (at.x is consistent across the strip, also
+-- off-screen), so "at the end" means no tiled window lies further in that
+-- direction. Native focus/swap can't be used to detect it: at the edge
+-- Hyprland moves focus back to a neighbour instead of staying put.
+local function strip_windows(active)
+  local list = {}
+  for _, w in ipairs(hl.get_windows()) do
+    if w.workspace == active.workspace and not w.floating and w.mapped ~= false then
+      list[#list + 1] = w
+    end
+  end
+  return list
+end
+
+-- Extreme window in a direction: leftmost for "l", rightmost for "r"; ties go
+-- to the topmost.
+local function extreme(list, dir)
+  local best
+  for _, w in ipairs(list) do
+    if not best
+      or (dir == "r" and (w.at.x > best.at.x or (w.at.x == best.at.x and w.at.y < best.at.y)))
+      or (dir == "l" and (w.at.x < best.at.x or (w.at.x == best.at.x and w.at.y < best.at.y))) then
+      best = w
+    end
+  end
+  return best
+end
+
+local function at_edge(active, list, dir)
+  local e = extreme(list, dir)
+  return e and ((dir == "r" and active.at.x >= e.at.x) or (dir == "l" and active.at.x <= e.at.x))
+end
+
+local function wrap_focus(dir)
+  local active = hl.get_active_window()
+  if not active then return end
+  local list = strip_windows(active)
+  if at_edge(active, list, dir) then
+    local target = extreme(list, dir == "r" and "l" or "r")
+    if target and target.address ~= active.address then
+      hl.dispatch(hl.dsp.focus({ window = target }))
+    end
+    return
+  end
+  hl.dispatch(hl.dsp.focus({ direction = dir }))
+end
+
+local function wrap_swap(dir)
+  local active = hl.get_active_window()
+  if not active then return end
+  local list = strip_windows(active)
+  if not at_edge(active, list, dir) then
+    hl.dispatch(hl.dsp.window.swap({ direction = dir }))
+    return
+  end
+  -- Carry the window across to the other end by swapping the opposite way.
+  local back = dir == "r" and "l" or "r"
+  for _ = 1, #list do
+    local cur = hl.get_active_window()
+    if at_edge(cur, strip_windows(cur), back) then break end
+    hl.dispatch(hl.dsp.window.swap({ direction = back }))
+  end
+end
+
+hl.unbind("SUPER + LEFT")
+hl.unbind("SUPER + RIGHT")
+hl.unbind("SUPER + SHIFT + LEFT")
+hl.unbind("SUPER + SHIFT + RIGHT")
+o.bind("SUPER + LEFT", "Focus left (wraps)", function() wrap_focus("l") end)
+o.bind("SUPER + RIGHT", "Focus right (wraps)", function() wrap_focus("r") end)
+o.bind("SUPER + SHIFT + LEFT", "Swap left (wraps)", function() wrap_swap("l") end)
+o.bind("SUPER + SHIFT + RIGHT", "Swap right (wraps)", function() wrap_swap("r") end)
+
+o.wrap_focus, o.wrap_swap = wrap_focus, wrap_swap
