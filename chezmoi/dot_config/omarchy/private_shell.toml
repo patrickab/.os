@@ -1,0 +1,25 @@
+[font]
+base-size = 11
+
+[bar]
+size-horizontal = 22
+
+[popups]
+background = "#161415"
+background-alpha = 1.0
+border-alpha = 0.10
+
+[notifications]
+background = "#161415"
+background-alpha = 1.0
+border-alpha = 0.10
+
+[menu]
+background = "#161415"
+background-alpha = 1.0
+border-alpha = 0.10
+
+[launcher]
+background = "#161415"
+background-alpha = 1.0
+border-alpha = 0.10

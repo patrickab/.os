@@ -17,12 +17,15 @@
 -- Active and inactive window borders both fully transparent (no hue at all).
 hl.config({
   general = {
-    -- Uniform 16px: 2 * gaps_in between windows. Edges come from the monitor's
-    -- reserved area (monitors.lua), not gaps_out: the scrolling layout sizes
-    -- columns inconsistently when gaps_out differs from gaps_in, which wiggles.
-    gaps_in = 8,
+    -- Uniform 26px spacing: a 13px transparent border on every window (26px
+    -- between two) plus 13px reserved at each monitor edge (hyprmon.lua).
+    -- Not gaps: the scrolling layout leaves gaps_in off a strip's outer columns,
+    -- so columns differ in width and the view shifts on focus.
+    gaps_in = 0,
     gaps_out = 0,
-    border_size = 0,
+    border_size = 13,
+    -- Dragging in the gap would resize windows by accident.
+    resize_on_border = false,
 
     col = {
       active_border = "rgba(00000000)",
@@ -89,8 +92,11 @@ hl.on("window.active", function(window)
 end)
 
 -- https://wiki.hypr.land/Configuring/Advanced-and-Cool/Animations/
--- Avoid terminal reflow while toggling the groupbar.
-hl.animation({ leaf = "windows", enabled = false })
+-- Window move/resize/open/close animations (Omarchy defaults: spring + popin).
+hl.curve("easy", { type = "spring", mass = 1, stiffness = 238.1191, dampening = 24.21279333 })
+hl.animation({ leaf = "windows",    enabled = true, speed = 4.79, spring = "easy" })
+hl.animation({ leaf = "windowsIn",  enabled = true, speed = 4.1,  spring = "easy", style = "popin 87%" })
+hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.49, bezier = "linear", style = "popin 87%" })
 
 -- Avoid border flicker while cycling a group.
 hl.animation({ leaf = "border", enabled = false })
@@ -99,24 +105,35 @@ hl.animation({ leaf = "border", enabled = false })
 hl.config({
   decoration = {
     rounding = 18,
+    -- Keep the window's background and blur out of its transparent border,
+    -- so the spacing shows the wallpaper.
+    border_part_of_window = false,
 
     blur = {
       enabled = true,
       -- Shared glass settings.
-      size = {{ .glass.blur.size }},
-      passes = {{ .glass.blur.passes }},
-      brightness = {{ .glass.blur.brightness }},
-      contrast = {{ .glass.blur.contrast }},
-      vibrancy = {{ .glass.blur.vibrancy }},
-      noise = {{ .glass.blur.noise }},
+      -- Wide, smooth frost instead of a light smear.
+      size = 5,
+      passes = 3,
+      brightness = 0.85,
+      contrast = 1.1,
+      vibrancy = 0.2,
+      vibrancy_darkness = 0.2,
+      -- Fine grain reads as frosted glass rather than plastic.
+      noise = 0.025,
     },
 
-    -- Soften glass window edges.
+    -- Active-window hint: a crisp 2px edge in the theme accent (Kanagawa
+    -- dcd7ba), drawn as a tight shadow because the border is the window spacing.
+    -- Inactive windows get none.
     shadow = {
       enabled = true,
-      range = 20,
-      render_power = 3,
-      color = "rgba(00000060)",
+      range = 2,
+      sharp = true,
+      render_power = 4,
+      offset = "0 0",
+      color = "rgba(dcd7ba99)",
+      color_inactive = "rgba(00000000)",
     },
   },
 })
