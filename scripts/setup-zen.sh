@@ -80,11 +80,16 @@ echo "==> Setting prefs in Zen profiles..."
 # zen.view.compact.outside-window-edge-offset.*: compact mode shows the sidebar when the mouse is
 #   up to 200/100 px *outside* the window; tiled, that is the neighbouring window, and the sidebar
 #   gets stuck open. 0 = only the window's own edge.
+# zen.theme.border-radius / content-element-separation: square page corners, no gap around the page
+# zen.view.compact.show-sidebar-and-toolbar-on-hover: compact mode's sidebar no longer pops up on hover
 PREFS=(
   network.lna.enabled=false
   zen.view.grey-out-inactive-windows=false
   zen.view.compact.outside-window-edge-offset.horizontal=0
   zen.view.compact.outside-window-edge-offset.vertical=0
+  zen.view.compact.show-sidebar-and-toolbar-on-hover=false
+  zen.theme.border-radius=0
+  zen.theme.content-element-separation=0
 )
 found=0
 for base in \
