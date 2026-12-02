@@ -17,9 +17,12 @@
 -- Active and inactive window borders both fully transparent (no hue at all).
 hl.config({
   general = {
-    -- Tighter than Omarchy's default (5 / 10).
-    gaps_in = 2,
-    gaps_out = 4,
+    -- Uniform 16px: 2 * gaps_in between windows. Edges come from the monitor's
+    -- reserved area (monitors.lua), not gaps_out: the scrolling layout sizes
+    -- columns inconsistently when gaps_out differs from gaps_in, which wiggles.
+    gaps_in = 8,
+    gaps_out = 0,
+    border_size = 0,
 
     col = {
       active_border = "rgba(00000000)",
@@ -104,6 +107,8 @@ hl.config({
       passes = {{ .glass.blur.passes }},
       brightness = {{ .glass.blur.brightness }},
       contrast = {{ .glass.blur.contrast }},
+      vibrancy = {{ .glass.blur.vibrancy }},
+      noise = {{ .glass.blur.noise }},
     },
 
     -- Soften glass window edges.
@@ -145,6 +150,13 @@ hl.config({
 -- })
 
 -- https://wiki.hypr.land/Configuring/Layouts/Scrolling-Layout/
+hl.config({
+  scrolling = {
+    -- Two columns fill the screen exactly.
+    column_width = 0.5,
+  },
+})
+
 -- hl.config({
 --   scrolling = {
 --     -- See only one column per screen instead of two.

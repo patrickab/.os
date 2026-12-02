@@ -1,12 +1,14 @@
 # Shared glass settings.
 glass:
   blur:
-    size: 4
+    size: 2
     passes: 2
-    brightness: 0.45
-    contrast: 0.85
+    brightness: 0.9
+    contrast: 1.0
+    vibrancy: 0.25
+    noise: 0.015
   kitty:
-    backgroundOpacity: 0.55
+    backgroundOpacity: 0.35
     backgroundBlur: 10
   obsidian:
     opacityActive: 0.85
