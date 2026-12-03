@@ -113,27 +113,20 @@ hl.config({
       enabled = true,
       -- Shared glass settings.
       -- Wide, smooth frost instead of a light smear.
-      size = 5,
-      passes = 3,
-      brightness = 0.85,
-      contrast = 1.1,
+      size = 8,
+      passes = 4,
+      brightness = 0.95,
+      contrast = 1.05,
       vibrancy = 0.2,
       vibrancy_darkness = 0.2,
       -- Fine grain reads as frosted glass rather than plastic.
-      noise = 0.025,
+      noise = 0.035,
     },
 
-    -- Active-window hint: a crisp 2px edge in the theme accent (Kanagawa
-    -- dcd7ba), drawn as a tight shadow because the border is the window spacing.
-    -- Inactive windows get none.
+    -- No shadow: a soft one flickers with the blurred transparent windows, a bright
+    -- or sharp one shows through the transparent 13px border as a band.
     shadow = {
-      enabled = true,
-      range = 2,
-      sharp = true,
-      render_power = 4,
-      offset = "0 0",
-      color = "rgba(00000000)",
-      color_inactive = "rgba(00000000)",
+      enabled = false,
     },
   },
 })
