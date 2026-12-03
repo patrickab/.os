@@ -12,7 +12,8 @@
 #   A plain copy, by contrast, writes and later deletes the metadata of every file
 # - drop: `btrfs subvolume delete` returns at once, btrfs frees the space in the background. It needs the mount
 #   option `user_subvol_rm_allowed` without root; without it drop deletes file by file (`rm -rf`), as before
-# - ensure swaps the new subvolume in atomically (`mv --exchange`): a running dev server never sees the folder missing
+# - ensure swaps the new subvolume in atomically (`mv --exchange`): a running dev server never sees the folder missing.
+#   It holds a lock per folder, so parallel calls (several worktrees created at once) never share its staging folder
 set -euo pipefail
 
 die() { printf 'agent-subvol: %s\n' "$1" >&2; exit "${2:-1}"; }
@@ -72,10 +73,14 @@ drop() {
 }
 
 ensure() {
-    local dir="${1:?ensure needs <dir>}" stage
+    local dir="${1:?ensure needs <dir>}" stage lock
     [[ -d "$dir" ]] || die "$dir is no directory"
     is_subvol "$dir" && return 0
     [[ "$(stat -f -c %T "$dir")" == btrfs ]] || die "$dir is not on btrfs"
+    exec {lock}> "${XDG_RUNTIME_DIR:-/tmp}/agent-subvol-$(realpath "$dir" | sha1sum | cut -c1-16).lock"
+    flock "$lock"
+    # A parallel call may have converted it while this one waited.
+    is_subvol "$dir" && return 0
     stage="$dir.subvol-partial"
     drop_one "$stage"
     btrfs subvolume create "$stage" > /dev/null

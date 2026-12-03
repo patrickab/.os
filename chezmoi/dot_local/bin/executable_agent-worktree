@@ -12,8 +12,8 @@
 # - Python: `agent-venv`, an overlay on the primary `.venv` (packages installed in the worktree stay in the overlay).
 #   Skipped when the primary checkout has no `.venv`
 # - JS: every `node_modules` of the primary checkout is cloned with `agent-subvol`: a btrfs snapshot when it is a
-#   subvolume there (instant, `agent-subvol ensure` makes it one), else a copy-on-write copy. `--background` returns
-#   before these finish: each `node_modules` appears once it is complete
+#   subvolume there (instant; `create` makes it one on first use), else a copy-on-write copy. `--background` returns
+#   before a copy finishes (each `node_modules` appears once it is complete); snapshots are always taken before returning
 #   When every cloned `node_modules` belongs to the same lockfile as in the worktree, `<git dir>/agent-worktree.packages`
 #   lists them: a setup step may skip its install then. No file: install as usual
 # - Submodules: the files of every submodule the primary checkout has initialised are copied copy-on-write, as they
@@ -102,7 +102,14 @@ create() {
         (cd "$path" && agent-venv > /dev/null)
     fi
     copy_submodules "$path"
-    if ((background)); then
+    # The primary's package folders become subvolumes once, so every clone is an instant snapshot. Snapshots are taken
+    # before returning even with --background: a caller's own install would otherwise race a snapshot landing under it.
+    local relative all_subvolumes=1
+    while IFS= read -r relative; do
+        agent-subvol ensure "$primary/$relative" 2> /dev/null || true
+        agent-subvol is "$primary/$relative" || all_subvolumes=0
+    done < <(node_modules_dirs)
+    if ((background && !all_subvolumes)); then
         copy_node_modules "$path" > /dev/null 2>&1 < /dev/null &
         printf '%s\n' "$!" > "$(git -C "$path" rev-parse --absolute-git-dir)/agent-worktree.pid"
         disown
