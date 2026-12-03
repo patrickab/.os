@@ -1,33 +1,57 @@
 /**
- * Adds Mistral's Vibe browser sign-in to /login for the built-in `mistral`
- * provider (same flow as OMP and the Mistral Vibe CLI):
+ * Gives the built-in `mistral` provider a /login that signs in through the browser
+ * (the Mistral Vibe flow, same as OMP and the Vibe CLI) and stores the minted key
+ * as a plain API-key credential in ~/.pi/agent/auth.json:
  *
  *   1. POST console.mistral.ai/api/vibe/sign-in { code_challenge (S256) }
  *   2. user approves at the returned sign_in_url; poll_url answers pending/completed
  *   3. POST /api/vibe/sign-in/{process_id}/exchange -> { api_key }
  *
- * The minted key is a regular Mistral API key billed against the plan's Vibe
- * Code quota; Pi stores it in ~/.pi/agent/auth.json. MISTRAL_API_KEY from the
- * environment keeps working when no stored credential exists.
+ * The credential type matters: pi-host's gateway (gigachad-bot D13) lists providers
+ * with api-key credentials, so storing the minted key as api_key makes /login work
+ * there headlessly. An `oauth` registration would store type "oauth" and the
+ * gateway would silently drop the provider. `registerProvider`'s legacy config
+ * cannot replace a built-in provider's auth, so this swaps the login function on
+ * the live provider object the model registry hands out (idempotent; re-applied
+ * on session_start, since a registry refresh may rebuild the provider).
+ *
+ * The minted key is a regular Mistral API key billed against the plan's Vibe Code
+ * quota; it does not expire or rotate. The built-in env resolution
+ * (MISTRAL_API_KEY) keeps working when no stored credential exists.
  */
 import { createHash, randomBytes } from "node:crypto";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { OAuthCredentials, OAuthLoginCallbacks } from "@earendil-works/pi-ai";
+import type { ApiKeyCredential, ProviderAuthInteraction } from "@earendil-works/pi-ai";
 
+const LOGIN_NAME = "Mistral (Vibe browser sign-in)";
 const CONSOLE_ORIGIN = "https://console.mistral.ai";
 const API_PATH = "/api";
 const REQUEST_TIMEOUT_MS = 30_000;
 const POLL_INTERVAL_MS = 3_000;
 /** Consecutive unreadable poll answers tolerated before the login fails. */
 const MAX_POLL_FAILURES = 3;
-/** The minted key has no expiry; far-future `expires` keeps Pi from "refreshing" it. */
-const CREDENTIAL_EXPIRES_AT = Date.now() + 10 * 365 * 24 * 3600 * 1000;
 
 interface SignIn {
 	processId: string;
 	signInUrl: string;
 	pollUrl: string;
 	expiresAtMs: number;
+}
+
+/** Structural subset of the pi-ai provider the model registry exposes. */
+interface ApiKeyAuth {
+	name: string;
+	login(interaction: ProviderAuthInteraction): Promise<ApiKeyCredential>;
+	resolve(input: unknown): Promise<unknown>;
+	check?(input: unknown): Promise<unknown>;
+}
+
+interface Provider {
+	auth?: { apiKey?: ApiKeyAuth };
+}
+
+interface ModelRegistry {
+	getProvider(id: string): Provider | undefined;
 }
 
 /** Abort the request after REQUEST_TIMEOUT_MS, or earlier when the login is cancelled. */
@@ -156,32 +180,37 @@ async function exchangeForApiKey(
 	return exchanged.api_key;
 }
 
+/** The Vibe browser flow, returning the minted key as a stored api-key credential. */
+async function vibeLogin(interaction: ProviderAuthInteraction): Promise<ApiKeyCredential> {
+	const verifier = randomBytes(48).toString("base64url");
+	const challenge = createHash("sha256").update(verifier).digest().toString("base64url");
+	const signIn = await startSignIn(challenge, interaction.signal);
+	interaction.notify({
+		type: "auth_url",
+		url: signIn.signInUrl,
+		instructions: "Sign in with your Mistral account and approve Mistral Vibe access, then return here.",
+	});
+	interaction.notify({ type: "progress", message: "Waiting for Mistral sign-in to complete..." });
+	const exchangeToken = await pollForExchangeToken(signIn, interaction.signal);
+	interaction.notify({ type: "progress", message: "Exchanging sign-in for a Mistral API key..." });
+	const apiKey = await exchangeForApiKey(signIn, exchangeToken, verifier, interaction.signal);
+	return { type: "api_key", key: apiKey };
+}
+
+/** Swap the built-in mistral API-key login for the Vibe browser flow (no-op when already applied). */
+function applyVibeLogin(modelRegistry: ModelRegistry): void {
+	const builtIn = modelRegistry.getProvider("mistral")?.auth?.apiKey;
+	if (!builtIn || builtIn.name === LOGIN_NAME) return;
+	modelRegistry.getProvider("mistral")!.auth!.apiKey = {
+		name: LOGIN_NAME,
+		login: vibeLogin,
+		resolve: input => builtIn.resolve(input),
+		check: builtIn.check ? input => builtIn.check(input) : undefined,
+	};
+}
+
 export default function (pi: ExtensionAPI): void {
-	pi.registerProvider("mistral", {
-		oauth: {
-			name: "Mistral (Vibe plan)",
-			loginLabel: "Sign in with Mistral Vibe (browser)",
-			async login(callbacks: OAuthLoginCallbacks): Promise<OAuthCredentials> {
-				const verifier = randomBytes(48).toString("base64url");
-				const challenge = createHash("sha256").update(verifier).digest().toString("base64url");
-				const signIn = await startSignIn(challenge, callbacks.signal);
-				callbacks.onAuth({
-					url: signIn.signInUrl,
-					instructions: "Sign in with your Mistral account and approve Mistral Vibe access, then return here.",
-				});
-				callbacks.onProgress?.("Waiting for Mistral sign-in to complete...");
-				const exchangeToken = await pollForExchangeToken(signIn, callbacks.signal);
-				callbacks.onProgress?.("Exchanging sign-in for a Mistral API key...");
-				const apiKey = await exchangeForApiKey(signIn, exchangeToken, verifier, callbacks.signal);
-				return { refresh: apiKey, access: apiKey, expires: CREDENTIAL_EXPIRES_AT };
-			},
-			// The minted key does not expire or rotate, so "refresh" keeps the stored credential.
-			async refreshToken(credentials: OAuthCredentials): Promise<OAuthCredentials> {
-				return credentials;
-			},
-			getApiKey(credentials: OAuthCredentials): string {
-				return credentials.access;
-			},
-		},
+	pi.on("session_start", (_event, ctx) => {
+		applyVibeLogin(ctx.modelRegistry);
 	});
 }
