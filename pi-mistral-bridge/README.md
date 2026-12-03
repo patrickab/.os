@@ -97,3 +97,10 @@ catalog consumers (e.g. the Vibe app's "Pi" provider import) can list them. Insi
 the runtime `registerProvider` from the bridge still wins; verified both
 `pi -p --model mistral-bridge/zai-glm-5-3` and project-default `pi -p` still work in
 gigachad-bot after adding the entry.
+
+## Reverted: static models.json entry (2026-12-03)
+A static `mistral-bridge` provider in models.json made the models *selectable* in the
+Vibe app's Providers/Models screen, but selecting one there fails with "Missing API
+key for mistral provider" — the Vibe app calls it as a plain Mistral model and the
+bridge only intercepts inside a Pi process. Reverted; bridge models are selectable
+and working only in Pi's own selector (Ctrl+P), instantly via the catalog cache.
