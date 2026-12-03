@@ -7362,7 +7362,7 @@ var require_content_type = __commonJS({
 import { getBuiltinProviders } from "@earendil-works/pi-ai/providers/all";
 
 // src/config.ts
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 var GLOBAL_CONFIG_PATH_PARTS = [".pi", "agent", "mistral-bridge.json"];
@@ -25689,6 +25689,24 @@ async function discoverModels(options) {
 function defaultBuiltinModels() {
   return getBuiltinModels(PI_BUILTIN_MISTRAL_PROVIDER);
 }
+var CATALOG_CACHE_PATH = join2(homedir2(), ".pi", "agent", "mistral-bridge-catalog-cache.json");
+function persistCatalogCache(entries) {
+  try {
+    writeFileSync(CATALOG_CACHE_PATH, JSON.stringify({ savedAt: Date.now(), entries }, null, 2));
+  } catch {
+  }
+}
+function loadCatalogCache() {
+  try {
+    if (!existsSync(CATALOG_CACHE_PATH)) return null;
+    const raw = JSON.parse(readFileSync(CATALOG_CACHE_PATH, "utf-8"));
+    if (raw && Array.isArray(raw.entries) && raw.entries.length > 0 && raw.entries.every((e) => e && typeof e.apiId === "string" && typeof e.alias === "string")) {
+      return raw.entries;
+    }
+  } catch {
+  }
+  return null;
+}
 var ModelCatalog = class {
   options;
   onAnomaly;
@@ -25817,6 +25835,7 @@ var ModelCatalog = class {
     this.entries = discovered;
     this.aliasByApiId = new Map(discovered.map((d) => [d.apiId, d.alias]));
     this.modelsValue = discovered.map((d) => this.toProviderModel(d));
+    persistCatalogCache(discovered);
     if (this.fingerprint() !== before) this.onModels?.(this.modelsValue, this.aliasByApiId);
   }
   /** Re-maps the current entries (capability cache changed) and publishes on change. */
@@ -25953,6 +25972,15 @@ function registerProviderWithStartup(pi, config2, deps = {}) {
   });
   catalogRef.current = catalog;
   provider.onDispose(() => catalog.dispose());
+  // Register cached models immediately so the selector shows them at startup;
+  // live discovery refreshes the list in the background (best-effort cache).
+  const cachedEntries = loadCatalogCache();
+  if (cachedEntries) {
+    try {
+      catalog.applyDiscovered(cachedEntries);
+    } catch {
+    }
+  }
   catalog.startRefresh();
   const firstDiscovery = (async () => {
     try {
