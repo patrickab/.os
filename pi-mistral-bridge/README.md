@@ -69,3 +69,13 @@ and fails to load. Keep project `.pi/settings.json` as-is
 (see `config/gigachad-bot-settings.example.json`).
 In the TUI model selector the `mistral-bridge` models appear a few seconds after
 start (background discovery; startup is intentionally not blocked).
+
+## Catalog cache (2026-12-03, commit e46aba7)
+The bridge now persists the discovered model list to
+`~/.pi/agent/mistral-bridge-catalog-cache.json` on every successful discovery and
+registers it synchronously at startup (`loadCatalogCache` → `applyDiscovered` in
+`registerProviderWithStartup`). Effect: `mistral-bridge/*` models are visible in
+Ctrl+P immediately in every project (incl. gigachad-bot), while live discovery still
+refreshes the list in the background. Startup is NOT blocked (cache read is
+synchronous and best-effort; no await added). Verified: `pi -p` in gigachad-bot with
+project default mistral-bridge/mistral-large-4-0 succeeds without `--model`.
