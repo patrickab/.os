@@ -56,3 +56,16 @@ reach the model as MCP tools `tools.mcp_pi.pi__*`; Vibe's builtins are denied.
 ## Restore
 Copy everything from `backups/` back over the live files, or run
 `./reapply.sh --restore`.
+
+## Project dirs (e.g. ~/git/gigachad-bot)
+
+The bridge is installed globally (`~/.pi/agent/settings.json` packages), so it is
+available in EVERY project — verified in ~/git/gigachad-bot: `pi --list-models`
+shows all 4 `mistral-bridge/*` models and one-shots work there.
+Do NOT add `npm:@anierbeck/pi-mistral-bridge` to a project's own `.pi/settings.json`
+packages: that installs a SEPARATE UNPATCHED copy under `<project>/.pi/npm/...`
+which then rejects `toolPreTimeoutMs > 60000` from the global mistral-bridge.json
+and fails to load. Keep project `.pi/settings.json` as-is
+(see `config/gigachad-bot-settings.example.json`).
+In the TUI model selector the `mistral-bridge` models appear a few seconds after
+start (background discovery; startup is intentionally not blocked).
