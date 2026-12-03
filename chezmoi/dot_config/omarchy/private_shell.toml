@@ -2,7 +2,7 @@
 base-size = 11
 
 [bar]
-size-horizontal = 22
+size-horizontal = 28
 
 [popups]
 background = "#161415"

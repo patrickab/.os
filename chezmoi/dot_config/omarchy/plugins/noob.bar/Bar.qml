@@ -1724,7 +1724,7 @@ Item {
     // An explicit zone instead of Auto: the reserved area stays the strip's
     // thickness though the window spans its screen.
     exclusionMode: root.barHidden ? ExclusionMode.Ignore : ExclusionMode.Normal
-    exclusiveZone: thickness
+    exclusiveZone: Math.max(0, thickness - 13)
 
     // While this window's widget or bar-move drag is live, the whole surface
     // takes input (mask below), so the pointer never leaves the bar surface
@@ -1840,6 +1840,8 @@ Item {
 
       Loader {
         anchors.fill: parent
+        // Centre content in the whole top band (13px reserved above + bar), not just the bar.
+        anchors.topMargin: root.vertical ? 0 : -13
         sourceComponent: root.vertical ? verticalBar : horizontalBar
 
         // A child of the loader, not a sibling of the sections: an ancestor stays
@@ -1950,7 +1952,7 @@ Item {
           window: barWindow
           pool: horizontalPool
           anchors.left: parent.left
-          anchors.leftMargin: Style.space(100)
+          anchors.leftMargin: 6
           anchors.verticalCenter: parent.verticalCenter
         }
 
@@ -1959,7 +1961,7 @@ Item {
           pool: horizontalPool
           id: rightModules
           anchors.right: parent.right
-          anchors.rightMargin: Style.space(100)
+          anchors.rightMargin: 5
           anchors.verticalCenter: parent.verticalCenter
         }
 
@@ -2555,7 +2557,7 @@ Item {
         return
       }
       if (mouse.button === Qt.LeftButton) {
-        root.cycleBackground()
+        // root.cycleBackground() // disabled: drops the bar window
         mouse.accepted = true
       }
     }
