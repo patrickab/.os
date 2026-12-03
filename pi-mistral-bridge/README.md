@@ -79,3 +79,13 @@ Ctrl+P immediately in every project (incl. gigachad-bot), while live discovery s
 refreshes the list in the background. Startup is NOT blocked (cache read is
 synchronous and best-effort; no await added). Verified: `pi -p` in gigachad-bot with
 project default mistral-bridge/mistral-large-4-0 succeeds without `--model`.
+
+## Honest usage reporting (2026-12-03)
+Vibe/Mistral re-report the entire prompt as `cachedTokens` on every repeat request
+(cacheRead climbing 66k→363k while real content was ~30k tokens), and Pi computes
+contextTokens = input + cacheRead + output, so auto-compaction fired at ~400k after
+a handful of tool calls. Fix: `streamSimple` now estimates prompt tokens from the
+actual messages (chars/4) into `lastPromptTokensEst`, and `mapUsageUpdate` reports
+`input = est, cacheRead = 0, total = est + completion`. Compaction now tracks real
+content size. Verified: fresh gigachad-bot session records
+`input=15622, cacheRead=0, total=15645` (previously cacheRead alone hit 363k).

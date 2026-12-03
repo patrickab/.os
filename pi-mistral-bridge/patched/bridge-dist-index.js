@@ -17858,6 +17858,16 @@ function teeStream(stream, log) {
 function zeroCost() {
   return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 };
 }
+var lastPromptTokensEst = 0;
+function estimatePromptTokens(messages) {
+  try {
+    let chars = 0;
+    for (const m of messages ?? []) chars += JSON.stringify(m).length;
+    return Math.ceil(chars / 4);
+  } catch {
+    return 0;
+  }
+}
 function toUsage(input, output, cacheRead, totalTokens) {
   // Vibe's promptTokens includes the cached portion; Pi expects input to be the
   // uncached prompt tokens (cacheRead is reported separately). Subtract it so
@@ -17883,13 +17893,14 @@ function mapWireUsage(raw, fallback) {
 }
 function mapUsageUpdate(update) {
   const meta2 = isPlainObject3(update._meta) ? update._meta : {};
+  // Vibe/Mistral prompt token counts are inflated several-fold vs actual content
+  // (the whole prompt is re-reported as cache-read on every request), which makes
+  // Pi compact far too early. Report an honest estimate from the real prompt instead.
+  const reportedPrompt = num(meta2[USAGE_UPDATE_META.promptTokens]);
+  const reportedCompletion = num(meta2[USAGE_UPDATE_META.completionTokens]);
+  const est = lastPromptTokensEst > 0 ? lastPromptTokensEst : reportedPrompt;
   return {
-    usage: toUsage(
-      num(meta2[USAGE_UPDATE_META.promptTokens]),
-      num(meta2[USAGE_UPDATE_META.completionTokens]),
-      num(meta2[USAGE_UPDATE_META.cachedTokens]),
-      num(meta2[USAGE_UPDATE_META.totalTokens])
-    ),
+    usage: toUsage(est, reportedCompletion, 0, est + reportedCompletion),
     contextSize: update.size,
     contextUsed: update.used
   };
@@ -24765,6 +24776,7 @@ var MistralProvider = class {
   // ------------------------------------------------------------ streamSimple
   streamSimple(model, context, options) {
     const stream = createAssistantMessageEventStream();
+    lastPromptTokensEst = estimatePromptTokens(context.messages);
     const systemPrompt = getCurrentSystemPrompt(context.messages);
     const tools = getCurrentTools(context.messages);
     const key = sessionKey(options, context.messages, systemPrompt);
