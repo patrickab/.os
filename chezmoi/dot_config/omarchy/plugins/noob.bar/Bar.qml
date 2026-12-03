@@ -1950,7 +1950,7 @@ Item {
           window: barWindow
           pool: horizontalPool
           anchors.left: parent.left
-          anchors.leftMargin: Style.space(34)
+          anchors.leftMargin: Style.space(100)
           anchors.verticalCenter: parent.verticalCenter
         }
 
@@ -1959,7 +1959,7 @@ Item {
           pool: horizontalPool
           id: rightModules
           anchors.right: parent.right
-          anchors.rightMargin: Style.space(34)
+          anchors.rightMargin: Style.space(100)
           anchors.verticalCenter: parent.verticalCenter
         }
 
