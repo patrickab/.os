@@ -89,3 +89,11 @@ actual messages (chars/4) into `lastPromptTokensEst`, and `mapUsageUpdate` repor
 `input = est, cacheRead = 0, total = est + completion`. Compaction now tracks real
 content size. Verified: fresh gigachad-bot session records
 `input=15622, cacheRead=0, total=15645` (previously cacheRead alone hit 363k).
+
+## Static model entry (2026-12-03)
+`~/.pi/agent/models.json` now declares the `mistral-bridge` provider statically with
+all 4 models (baseUrl `vibe-acp`, api `pi-mistral-bridge-acp`, dummy key), so static
+catalog consumers (e.g. the Vibe app's "Pi" provider import) can list them. Inside Pi
+the runtime `registerProvider` from the bridge still wins; verified both
+`pi -p --model mistral-bridge/zai-glm-5-3` and project-default `pi -p` still work in
+gigachad-bot after adding the entry.

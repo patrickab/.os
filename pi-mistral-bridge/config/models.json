@@ -1,0 +1,15 @@
+{
+  "providers": {
+    "mistral-bridge": {
+      "baseUrl": "vibe-acp",
+      "api": "pi-mistral-bridge-acp",
+      "apiKey": "not-used",
+      "models": [
+        { "id": "mistral-large-4-0", "name": "Mistral Large 4.0 (bridge)", "contextWindow": 400000, "maxTokens": 8192, "reasoning": true },
+        { "id": "zai-glm-5-3", "name": "GLM-5.3 (bridge)", "contextWindow": 400000, "maxTokens": 8192, "reasoning": true },
+        { "id": "zai-glm-5-3-flash", "name": "GLM-5.3 Flash (bridge)", "contextWindow": 400000, "maxTokens": 8192, "reasoning": true },
+        { "id": "deepseek-v4-1-flash-1017", "name": "DeepSeek V4.1 Flash (bridge)", "contextWindow": 400000, "maxTokens": 8192, "reasoning": true }
+      ]
+    }
+  }
+}
