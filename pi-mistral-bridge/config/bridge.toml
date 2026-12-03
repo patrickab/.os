@@ -1,0 +1,2 @@
+description = "mistral-bridge provider agent: near-empty core prompt, pi supplies all instructions via the bridge"
+system_prompt_id = "bridge.md"
