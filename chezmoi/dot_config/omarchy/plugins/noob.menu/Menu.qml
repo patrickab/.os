@@ -4,8 +4,8 @@
  * App rows use AppLibrary, while shell providers are serialized and volatile
  * providers refresh only on submenu entry. Guard expressions run in complete
  * batches and queue one rerun if state changes mid-flight. The fixed card folds
- * on row boundaries; the full-screen panel handles input while cardBackdrop
- * alone receives compositor effects. Dmenu options use tab-separated glyph,
+ * on row boundaries; the full-screen panel handles input and the card
+ * scales in on open. Dmenu options use tab-separated glyph,
  * label, and optional returned subtext fields.
  */
 
@@ -1233,6 +1233,10 @@ Item {
       borderSpec: root.borderSpec
       padding: root.contentMargin
 
+      // Grow in from the card's center on open; size and shape unchanged.
+      scale: panel.contentRevealed ? 1 : 0.94
+      Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
       MouseArea { anchors.fill: parent; onClicked: {} }
 
       Item {
@@ -1526,29 +1530,6 @@ Item {
           height: 0
         }
       }
-    }
-  }
-
-  PanelWindow {
-    id: cardBackdrop
-    visible: panel.visible
-    anchors { top: true; left: true }
-    margins {
-      top: panel.effectiveCardTop
-      left: Math.round((panel.width - root.cardWidth) / 2)
-    }
-    width: root.cardWidth
-    height: Math.min(root.cardHeight, panel.height - Style.gapsOut - panel.effectiveCardTop)
-    color: "transparent"
-    WlrLayershell.namespace: "omarchy-menu-backdrop"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    exclusionMode: ExclusionMode.Ignore
-
-    Rectangle {
-      anchors.fill: parent
-      radius: root.cornerRadius
-      color: root.background
     }
   }
 }
