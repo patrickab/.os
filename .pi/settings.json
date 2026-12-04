@@ -1,5 +1,0 @@
-{
-  "defaultThinkingLevel": "low",
-  "defaultProvider": "anthropic",
-  "defaultModel": "claude-sonnet-5-5"
-}
