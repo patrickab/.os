@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Make every image in ~/.os/assets available as a background choice for
+# Make every image and video in ~/.os/assets available as a background choice for
 # whichever theme is active. Omarchy's own bg cycling (omarchy-theme-bg-next)
 # only scans ~/.config/omarchy/backgrounds/<theme-slug>/, so the assets are
 # copied in per-theme rather than to one shared location.
@@ -15,5 +15,6 @@ DEST_DIR="$HOME/.config/omarchy/backgrounds/$THEME_SLUG"
 
 mkdir -p "$DEST_DIR"
 find "$ASSETS_DIR" -maxdepth 1 -type f \
-  \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.gif' -o -iname '*.bmp' -o -iname '*.webp' \) \
+  \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.gif' -o -iname '*.bmp' -o -iname '*.webp' \
+     -o -iname '*.mp4' -o -iname '*.m4v' -o -iname '*.mov' -o -iname '*.webm' -o -iname '*.mkv' -o -iname '*.avi' \) \
   -exec cp -f {} "$DEST_DIR/" \;
