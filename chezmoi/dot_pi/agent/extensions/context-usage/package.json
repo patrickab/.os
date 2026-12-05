@@ -1,0 +1,17 @@
+{
+  "name": "pi-context-usage",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test ./core.test.ts ./index.test.ts",
+    "types": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.8.0",
+    "@types/bun": "latest",
+    "typescript": "^5.8.0"
+  },
+  "pi": {
+    "extensions": ["./index.ts"]
+  }
+}

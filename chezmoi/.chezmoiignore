@@ -29,3 +29,9 @@
 .pi/agent/extensions/btw/bun.lock
 .pi/agent/extensions/btw/tsconfig.json
 .pi/agent/extensions/btw/*.test.ts
+
+# The context-usage plugin's dev files, same reason as btw.
+.pi/agent/extensions/context-usage/node_modules
+.pi/agent/extensions/context-usage/bun.lock
+.pi/agent/extensions/context-usage/tsconfig.json
+.pi/agent/extensions/context-usage/*.test.ts

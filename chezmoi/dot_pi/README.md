@@ -21,7 +21,7 @@ chezmoi/
       omp-ui/             omp Markdown and tool cards
       chips.ts            paste chips (image, text, video)
       models-picker.ts    /models with provider pane
-      context-usage.ts    context status for pi-host clients
+      context-usage/      /context: exact chars per context part; `context_usage` event for gigachad (README)
       video-paste.ts      video → 8 scene frames (needs ffmpeg)
       worktree.ts         /worktree
   dot_omp/private_agent/themes/   omp theme, also read by omp-ui
