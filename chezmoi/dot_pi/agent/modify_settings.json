@@ -7,6 +7,8 @@
 {{- $settings = setValueAtPath "theme" "oh-lucy-evening-custom" $settings -}}
 {{- $settings = setValueAtPath "hideThinkingBlock" true $settings -}}
 {{- $settings = setValueAtPath "outputPad" 0 $settings -}}
+{{- /* tinyModel: the cheap model extensions use for small side jobs (extensions/session-titles.ts names sessions with it). Not a pi setting; pi keeps unknown keys. Independent of the factory's model tiers. */ -}}
+{{- $settings = setValueAtPath "tinyModel" "mistral/deepseek-v4-1-flash-1017" $settings -}}
 {{- /* defaultTools guarantees these are declared with full descriptions; it does not hide others (direct extension tools stay active). A `+` list adds to Pi's default tools. Codemode lets the model script other tools; tool_search loads the rest. */ -}}
 {{- $settings = setValueAtPath "defaultTools" (list "+codemode" "+interactive_shell" "+tool_search") $settings -}}
 {{- /* Pi's packages, declared here: Pi installs a missing one when it starts. Add or remove a line, nothing else.

@@ -3,14 +3,15 @@
  *
  * - Status line: thinking glyph and model · cwd · branch · context `247k 24.7%` · cost at API pricing,
  *   delegated cost as `(+12.34)`: subagents from pi-subagents' `cost` RPC plus everything the factory ran for this
- *   session (`factory sessions.cost`) · other extension statuses
+ *   session (`factory sessions.cost`) · other extension statuses; the session name (bold) sits on the right edge
+ *   and is cut with `…`, or dropped, when the left part needs the room
  * - The editor's top or bottom border stays only while it carries content (working indicator, scroll hint)
  */
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import { CustomEditor, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { truncateToWidth } from "@earendil-works/pi-tui";
+import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 
 const THINKING_GLYPHS: Record<string, string> = {
 	minimal: "\u{F0A9E}",
@@ -25,6 +26,10 @@ const BRANCH_GLYPH = "\uF126";
 const SUBSCRIPTION_GLYPH = "\u{F067A}";
 const PROMPT_WIDTH = 2;
 const MIN_EDITOR_ROWS = 1;
+/** Session name on the right of the status line: at least this many columns between it and the left part. */
+const NAME_GAP = 2;
+/** Below this many columns left for the session name, it is dropped instead of cut to a stub. */
+const MIN_NAME_WIDTH = 6;
 const SUBAGENTS_RPC_TIMEOUT_MS = 2_000;
 const FACTORY_TIMEOUT_MS = 5_000;
 const runFile = promisify(execFile);
@@ -162,8 +167,15 @@ export default function minimalUi(pi: ExtensionAPI): void {
 		ctx.ui.setFooter((tui, _theme, footerData) => {
 			requestRender = () => tui.requestRender();
 			const unsubscribe = footerData.onBranchChange(requestRender);
-			renderStatus = (width: number) =>
-				truncateToWidth(statusLine(ctx, footerData.getGitBranch(), footerData.getExtensionStatuses()), width);
+			renderStatus = (width: number) => {
+				const left = truncateToWidth(statusLine(ctx, footerData.getGitBranch(), footerData.getExtensionStatuses()), width);
+				// Session name (session-titles.ts or /name) on the right edge; it shrinks, never the left part.
+				const name = pi.getSessionName();
+				const room = width - visibleWidth(left) - NAME_GAP;
+				if (!name || room < MIN_NAME_WIDTH) return left;
+				const shown = truncateToWidth(name, room, "…");
+				return `${left}${" ".repeat(width - visibleWidth(left) - visibleWidth(shown))}\x1b[1m${shown}\x1b[22m`;
+			};
 			return {
 				dispose: unsubscribe,
 				invalidate() {},
@@ -174,4 +186,5 @@ export default function minimalUi(pi: ExtensionAPI): void {
 	});
 	pi.on("agent_settled", (_event, ctx) => void refreshDelegatedCost(ctx));
 	pi.on("session_tree", (_event, ctx) => void refreshDelegatedCost(ctx));
+	pi.on("session_info_changed", () => requestRender());
 }

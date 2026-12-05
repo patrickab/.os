@@ -64,8 +64,15 @@ export PATH="/home/linuxbrew/.linuxbrew/bin:$HOME/.local/bin:$PATH"
 # mise: put its tools (pi, omp) on PATH. Omarchy activates mise itself, so skip if already active.
 [[ -z "${MISE_SHELL:-}" ]] && command -v mise >/dev/null && eval "$(mise activate bash)"
 
-# Agents run in a systemd cgroup: exiting kills every leftover child (browsers, agent-proc, shells)
-pi() { agent-scope pi "$@"; }
+# Agents run in a systemd cgroup: exiting kills every leftover child (browsers, agent-proc, shells).
+# pi -r / --resume opens the sessions-picker extension (projects + transcript preview) instead of the built-in picker.
+pi() {
+  local args=() arg
+  for arg in "$@"; do
+    case "$arg" in -r | --resume) args+=(--sessions) ;; *) args+=("$arg") ;; esac
+  done
+  agent-scope pi "${args[@]}"
+}
 omp() { agent-scope omp "$@"; }
 
 # --- Oh My Posh (Prompt) ---
