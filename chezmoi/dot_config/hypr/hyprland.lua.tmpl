@@ -35,11 +35,13 @@ require("default.hypr.toggles")
 -- Add any other personal Hyprland configuration below.
 -- o.window("qemu", { workspace = "5" })
 
--- Disable Omarchy's default focus-fade globally (it tags every window
--- +default-opacity and dims unfocused ones to opacity "0.985 0.96").
--- Placed before the obsidian/gigachad-bot/browser overrides below so their
--- intentional per-app opacity still wins.
-o.window({ tag = "default-opacity" }, { opacity = "1.0 1.0" })
+-- No compositor opacity on terminals and the other windows Omarchy makes
+-- see-through ("0.985 0.96" by default). Kitty brings its own glass: only its
+-- default-background cells are see-through, so cells an app colours itself
+-- stay solid, and everything behind the window is blurred.
+-- Placed before the obsidian/gigachad-bot overrides below so their intentional
+-- per-app opacity still wins.
+o.window({ tag = "transparent-window" }, { opacity = "1 1" })
 o.window({ tag = "chromium-based-browser" }, { opacity = "1.0 1.0" })
 o.window({ tag = "firefox-based-browser" }, { opacity = "1.0 1.0" })
 o.window("org\\.gnome\\.Nautilus", { opacity = "1.0 1.0" })

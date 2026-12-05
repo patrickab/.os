@@ -35,12 +35,18 @@ tab_bar_style fade
 background_opacity {{ .glass.kitty.backgroundOpacity }}
 dynamic_background_opacity yes
 background_blur {{ .glass.kitty.backgroundBlur }}
+# The unfocused OS window fades to this darker tint and back (glass_focus.py).
+# env is the one option a watcher can read that a config reload refreshes, so
+# the value also reaches every shell as an environment variable.
+env KITTY_GLASS_UNFOCUSED_OPACITY={{ .glass.kitty.backgroundOpacityUnfocused }}
+watcher glass_focus.py
 
 # Scrollback
 scrollback_lines 2000
 
 # Wez theme (overrides omarchy theme colors)
 foreground            #b3b3b3
+# Glass tint, seen through background_opacity.
 background            #000000
 selection_background  #4c52f8
 selection_foreground  #000000

@@ -111,22 +111,41 @@ hl.config({
 
     blur = {
       enabled = true,
-      -- Shared glass settings.
-      -- Wide, smooth frost instead of a light smear.
-      size = 8,
-      passes = 4,
-      brightness = 0.95,
-      contrast = 1.05,
+      -- Light frost: the wallpaper's shapes stay readable behind the focused
+      -- window. One setting for every window: Hyprland has no per-window blur
+      -- strength, so unfocused windows hide the detail with a darker tint instead.
+      size = 4,
+      passes = 3,
+      -- Below 1.0 both flatten a bright or contrasty wallpaper toward one tone,
+      -- so a pane reads as one sheet instead of a window onto the wallpaper.
+      brightness = 0.8,
+      contrast = 0.85,
       vibrancy = 0.2,
       vibrancy_darkness = 0.2,
       -- Fine grain reads as frosted glass rather than plastic.
       noise = 0.035,
     },
 
-    -- No shadow: a soft one flickers with the blurred transparent windows, a bright
-    -- or sharp one shows through the transparent 13px border as a band.
+    -- Plain white outline on the focused window only. Drawn on the window's
+    -- inner edge, so the transparent 13px border stays clear.
+    glow = {
+      enabled = true,
+      range = 2,
+      render_power = 1,
+      color = "rgba(ffffffff)",
+      color_inactive = "rgba(ffffff00)",
+    },
+
+    -- Soft dark drop shadow, deeper under the focused window. Keep it dark and
+    -- soft: a bright or sharp one shows through the transparent 13px border as a
+    -- band. If it flickers behind the blurred windows, set enabled = false.
     shadow = {
-      enabled = false,
+      enabled = true,
+      range = 24,
+      render_power = 3,
+      offset = { 0, 6 },
+      color = "rgba(00000070)",
+      color_inactive = "rgba(00000038)",
     },
   },
 })
