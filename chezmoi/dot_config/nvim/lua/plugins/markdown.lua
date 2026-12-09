@@ -27,7 +27,7 @@ return {
     ft = { "markdown", "vimwiki" },
     config = function()
       require("render-markdown").setup({
-        -- Only images & tables render; everything else stays plain text.
+        -- Only links & tables render here; images come from image.nvim below.
         heading = { enabled = false },
         bullet = { enabled = false },
         checkbox = { enabled = false },
@@ -40,11 +40,10 @@ return {
           enabled = true,
           hyperlink = "󰌹 ",
         },
-        table = { enabled = true },
-        image = {
-          enabled = "all",
-          width = 80,
-          height = 40,
+        pipe_table = {
+          enabled = true,
+          wrap = true, -- fit wide tables by wrapping cells
+          cell = "padded", -- cell wrapping needs padded or trimmed
         },
         win_options = {
           conceallevel = { default = 0, rendered = 2 },
