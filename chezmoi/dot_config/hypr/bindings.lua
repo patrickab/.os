@@ -44,13 +44,20 @@ o.bind("SUPER + ALT + RIGHT", "Join group right / eject", "hypr-smart-group.sh r
 o.bind("SUPER + ALT + UP", "Join group up / eject", "hypr-smart-group.sh u")
 o.bind("SUPER + ALT + DOWN", "Join group down / eject", "hypr-smart-group.sh d")
 
-o.bind("SUPER + F19", "Pen eraser click -> screenshot", "omarchy screenshot")
+-- Surface Pen button sends these keys at random. Swallow them so apps (nvim, shells) never see them.
+o.bind("SUPER + F19", "Pen button (ignored)", "true")
+o.bind("CTRL + SUPER + F19", "Pen button (ignored)", "true")
+o.bind("SUPER + F20", "Pen button (ignored)", "true")
+o.bind("CTRL + SUPER + F20", "Pen button (ignored)", "true")
 
 -- Dictation keys from before Alt + Space and Right Alt became the defaults.
 -- Remove these lines to give the keys back to applications.
 if o.dictation_installed and o.dictation_installed() then
-  o.bind("SUPER + CTRL + X", "Toggle dictation", "omarchy-dictation toggle")
+  o.rebind("SUPER + CTRL + X", "Toggle dictation", "omarchy-dictation toggle")
   o.bind_hold("F9", "Start dictation (push-to-talk)", "omarchy-dictation start", "Stop dictation (push-to-talk)", "omarchy-dictation stop")
+  -- Right Alt (AltGr) is used for typing, not as Omarchy's push-to-talk key.
+  hl.unbind("ALT + Alt_R")
+  hl.unbind("ISO_Level3_Shift")
 end
 
 -- Infinite scrolling: focus and swap wrap around the ends of the strip.
@@ -128,3 +135,30 @@ o.bind("SUPER + SHIFT + LEFT", "Swap left (wraps)", function() wrap_swap("l") en
 o.bind("SUPER + SHIFT + RIGHT", "Swap right (wraps)", function() wrap_swap("r") end)
 
 o.wrap_focus, o.wrap_swap = wrap_focus, wrap_swap
+
+-- Omarchy's hl.get_monitor("u"/"d"/...) returns nil on this Hyprland, so
+-- SUPER+SHIFT+CTRL+arrows did nothing. Pick the neighbour by monitor geometry.
+local function move_window_to_monitor(dir)
+  return function()
+    local cur
+    for _, m in ipairs(hl.get_monitors()) do
+      if m.focused then cur = m end
+    end
+    if not cur then return end
+    local function c(m) return m.x + m.width / m.scale / 2, m.y + m.height / m.scale / 2 end
+    local cx, cy = c(cur)
+    local best, best_d
+    for _, m in ipairs(hl.get_monitors()) do
+      if m ~= cur and m.name ~= cur.name then
+        local mx, my = c(m)
+        local d = ({ l = cx - mx, r = mx - cx, u = cy - my, d = my - cy })[dir]
+        if d > 0 and (not best_d or d < best_d) then best, best_d = m, d end
+      end
+    end
+    if best then hl.dispatch(hl.dsp.window.move({ monitor = best.name })) end
+  end
+end
+for key, dir in pairs({ LEFT = "l", RIGHT = "r", UP = "u", DOWN = "d" }) do
+  hl.unbind("SUPER + SHIFT + CTRL + " .. key)
+  o.bind("SUPER + SHIFT + CTRL + " .. key, "Move window to " .. dir .. " monitor", move_window_to_monitor(dir))
+end
