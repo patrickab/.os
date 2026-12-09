@@ -49,12 +49,12 @@ hl.config({
       -- Avoid a gap above the bar.
       keep_upper_gap = false,
 
-      -- Exceed the border priority (10000) to render inside it.
-      priority = 10001,
+      -- Highest decoration priority (Hyprland 0.57+ range 0-6), to render inside the border.
+      priority = 6,
 
       indicator_height = 0,
-      -- Offset by the corner radius to align with the window.
-      indicator_gap = -18,
+      -- Hyprland 0.57+ rejects negative values (range 0-64).
+      indicator_gap = 0,
 
       gradient_rounding = 18,
       gradient_rounding_power = 2,
@@ -126,7 +126,7 @@ hl.config({
       noise = 0.035,
     },
 
-    -- Plain white outline on the focused window only. Drawn on the window's
+    -- Plain white outline on the focused window only (disabled). Drawn on the window's
     -- inner edge, so the transparent 13px border stays clear.
     glow = {
       enabled = false,
