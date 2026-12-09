@@ -16,6 +16,7 @@ chezmoi/
     modify_web-search.json      brave, then exa
     modify_models-picker.json   hidden providers in /models
     themes/                     oh-lucy-evening-custom
+    agents/reviewer.md          overrides the pi-subagents builtin `reviewer`: adds `bash`, read/check only by prompt rule
     extensions/
       minimal-ui.ts       prompt + status line
       omp-ui/             omp Markdown and tool cards
