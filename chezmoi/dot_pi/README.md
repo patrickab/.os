@@ -53,9 +53,11 @@ scripts/pix-models-newest-first.patch   applied to pix-models by run_onchange_af
 The agent factory is its own repository: [`agent-factory`](https://github.com/patrickab/agent-factory) (core, `factory`
 CLI, `factory-mcp`, Pi extension). It runs a coding task on its own in a Pi session: code, gates, review, merge queue.
 
-- **Installed by** `run_onchange_after_install-agent-factory.sh`: clones it to `~/git/agent-factory`, installs its
-  packages and links `factory` and `factory-mcp` into `~/.local/bin`. Update: `git pull` there.
-- **Loaded by Pi** as a package: the `../../git/agent-factory` line in `agent/modify_settings.json`.
+- **Installed by** `run_onchange_after_install-agent-factory.sh`: clones it to `~/git/agent-factory`, the one checkout,
+  publishes the first release under `~/.pi/agent/factory/releases` and links `factory` and `factory-mcp` into
+  `~/.local/bin`. What runs is the release `current`: `bun run promote` in the checkout moves it, `bun run rollback`
+  returns to the one before.
+- **Loaded by Pi** as a package: the `releases/current` line in `agent/modify_settings.json`.
 - **Used by** the `factory` skill and gigachad-bot's factory board
   ([`.docs/agent-factory.md`](https://github.com/patrickab/gigachad-bot/blob/master/.docs/agent-factory.md)).
 

@@ -1,8 +1,8 @@
 #!/bin/bash
 # The agent factory (github.com/patrickab/agent-factory): a clone, published as a release under
 # ~/.pi/agent/factory/releases. Pi loads `releases/current` as a package (dot_pi/agent/modify_settings.json) and the
-# binaries in ~/.local/bin point into it. A landing or `bun src/release.ts <clone> <commit>` moves `current`; an
-# existing release is left as it is.
+# binaries in ~/.local/bin point into it. Only `bun run promote` in the clone moves `current`; an existing release is
+# left as it is.
 set -euo pipefail
 
 dir="$HOME/git/agent-factory"
