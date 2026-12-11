@@ -3,6 +3,8 @@
 #NoTrayIcon
 Persistent
 
+; Starts komorebi + whkd at login (see StartKomorebi).
+;
 ; komorebi forgets the windows of a screen that gets disconnected: they stay where they were,
 ; outside the remaining screens, and nothing manages them. This fills that one gap and does
 ; nothing else (no timers; it only wakes up when the screens change):
@@ -22,6 +24,28 @@ global away   := Map()     ; hwnd -> {key, ws} of windows whose screen is discon
 
 OnMessage(0x007E, OnDisplayChange)   ; WM_DISPLAYCHANGE
 Log("started")
+StartKomorebi()
+
+; Autostart. komorebi exits at start ("failed call to AllowSetForegroundWindow") while the
+; foreground lock timeout is set, and something on this machine sets it to the maximum at runtime.
+; 0 = no lock, for this login only (no SPIF_UPDATEINIFILE, the registry value stays as it is).
+; Then touch komorebi.json: komorebi re-reads it and turns on the scrolling layouts, which it
+; skips while starting with more than one monitor.
+StartKomorebi() {
+    if ProcessExist("komorebi.exe")
+        return
+    loop 3 {
+        DllCall("SystemParametersInfo", "uint", 0x2001, "uint", 0, "ptr", 0, "uint", 2)   ; SPI_SETFOREGROUNDLOCKTIMEOUT
+        RunWait("komorebic start --whkd", , "Hide")
+        Sleep(3000)
+        if ProcessExist("komorebi.exe") {
+            try FileSetTime(, EnvGet("USERPROFILE") "\komorebi.json")
+            return Log("komorebi started")
+        }
+        Sleep(5000)
+    }
+    Log("komorebi did not start, see %TEMP%\komorebi_plaintext.log.<date>; Win+R: komorebic start --whkd")
+}
 
 OnDisplayChange(*) {
     global before

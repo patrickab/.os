@@ -3,9 +3,9 @@
 #   1. Installs komorebi + whkd (tiling + hotkeys), AutoHotkey, WezTerm, Claude Code, FFmpeg (winget)
 #   2. Copies komorebi.json, whkdrc, .wezterm.lua and komorebi-monitors.ahk into the Windows profile
 #   3. Removes everything earlier versions installed (watchdog, helper scripts, shortcuts)
-#   4. Autostart: komorebi.lnk runs "komorebic start --whkd", then touches komorebi.json;
-#      komorebi-monitors.lnk starts komorebi-monitors.ahk
-#   5. Starts komorebi + whkd (restarts them if their config changed) and komorebi-monitors.ahk
+#   4. Autostart: komorebi-monitors.lnk starts komorebi-monitors.ahk, which starts komorebi + whkd
+#      (after lifting the foreground lock komorebi can't start under) and touches komorebi.json
+#   5. Stops komorebi + whkd if their config changed, then (re)starts komorebi-monitors.ahk
 # Safe to re-run any time: edit configs in ~/.os/windows/, then re-run. Usage: setup-wsl-windows.sh
 #
 # komorebi, plus one script for the one thing it does not do:
@@ -23,7 +23,11 @@
 #                  works too but un-tiles every open window.)
 #   whkdrc         hotkeys call komorebic directly
 #   Logs: komorebi writes %TEMP%\komorebi_plaintext.log.<date>; %LOCALAPPDATA%\komorebi\monitors.log
-#   Not tiling after login? Win+R: komorebic start --whkd   Not scrolling? Win+Shift+R
+#   Startup     komorebi exits at start ("failed call to AllowSetForegroundWindow") while Windows'
+#               foreground lock timeout is set; something here sets it to the maximum at runtime.
+#               komorebi-monitors.ahk sets it to 0 for the login session before starting komorebi.
+#   Not tiling after login? monitors.log says why; Win+R: komorebic start --whkd
+#   Not scrolling? Win+Shift+R
 
 set -euo pipefail
 
@@ -33,7 +37,7 @@ yellow() { printf '\033[33m%s\033[0m\n' "$*"; }
 
 case "${1:-}" in
   "") ;;
-  -h|--help) sed -n '2,26p' "$0" | sed 's/^# \?//'; exit 0 ;;
+  -h|--help) sed -n '2,30p' "$0" | sed 's/^# \?//'; exit 0 ;;
   *) red "Unknown argument: $1"; exit 1 ;;
 esac
 
@@ -95,11 +99,10 @@ echo "==> Configuring komorebi..."
 # Windows-side user env var: komorebi reads komorebi.json from the user profile
 ps "[Environment]::SetEnvironmentVariable('KOMOREBI_CONFIG_HOME', \$env:USERPROFILE, 'User')"
 komorebic.exe fetch-asc | tr -d '\r' | head -1
-# like "komorebic enable-autostart --whkd", then (after 3 s) touch komorebi.json so komorebi re-reads
-# it, which turns on the scrolling layouts; conhost --headless runs this without a console window
-ps "\$s = (New-Object -ComObject WScript.Shell).CreateShortcut('$(wslpath -w "$WIN_STARTUP")\\komorebi.lnk'); \$s.TargetPath = 'conhost.exe'; \$s.Arguments = '--headless cmd /c \"komorebic start --whkd && ping -n 4 127.0.0.1 >nul && copy /b %USERPROFILE%\\komorebi.json+,, %USERPROFILE%\\komorebi.json >nul\"'; \$s.Save()"
+# komorebi-monitors.ahk starts komorebi + whkd (see top of file); it replaces komorebi.lnk
+rm -f "$WIN_STARTUP/komorebi.lnk"
 ps "\$s = (New-Object -ComObject WScript.Shell).CreateShortcut('$(wslpath -w "$WIN_STARTUP")\\komorebi-monitors.lnk'); \$s.TargetPath = '$AHK_EXE'; \$s.Arguments = '\"$MONITORS_AHK_WIN\"'; \$s.Save()"
-green "  Autostart: komorebi + whkd (komorebi.lnk), komorebi-monitors.ahk (komorebi-monitors.lnk)"
+green "  Autostart: komorebi-monitors.lnk (starts komorebi + whkd)"
 
 echo "==> Starting komorebi + whkd..."
 if running komorebi.exe && running whkd.exe && [[ "$changed" -eq 0 ]]; then
@@ -110,12 +113,10 @@ else
   komorebic.exe stop --whkd >/dev/null 2>&1 || true
   taskkill.exe /IM whkd.exe /F >/dev/null 2>&1 || true
   sleep 2
-  komorebic.exe start --whkd >/dev/null
-  sleep 3
-  touch "$WIN_HOME/komorebi.json"   # komorebi re-reads it: scrolling layouts, see top of file
-  green "  (re)started"
+  green "  stopped, komorebi-monitors.ahk starts them again"
 fi
-# #SingleInstance Force: replaces a running copy with the new version
+# #SingleInstance Force: replaces a running copy with the new version, which starts komorebi + whkd
+# if they aren't running
 ps "Start-Process '$AHK_EXE' -ArgumentList '\"$MONITORS_AHK_WIN\"'"
 green "  komorebi-monitors.ahk (re)started"
 
