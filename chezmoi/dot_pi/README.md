@@ -10,6 +10,7 @@ chezmoi/
   run_onchange_after_reconcile-pi-packages.sh.tmpl  reconcile now + the pix-models patch
   dot_config/mise/conf.d/agents.toml                pi itself and the agent-browser CLI, as mise tools
   run_onchange_after_install-omp-ui.sh.tmpl   npm install for extensions/omp-ui
+  run_onchange_after_install-pi-context-prune.sh  clone + build of the pi-context-prune fork
   dot_pi/agent/
     modify_settings.json        theme, UI keys, defaultTools: ["+codemode"]
     modify_web-search.json      brave, then exa
@@ -45,6 +46,7 @@ scripts/pix-models-newest-first.patch   applied to pix-models by run_onchange_af
 | `pi-web-access` | `web_search`, `fetch_content` |
 | `pi-agent-browser-native` | `agent_browser` tools |
 | `@xynogen/pix-models` | source only, used by `models-picker.ts` |
+| `pi-context-prune` (fork, `~/git/pi-context-prune`) | `context_prune` with the session model's own summary, `context_tree_query` |
 
 ## factory
 
