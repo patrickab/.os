@@ -1,0 +1,15 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* pi-context-prune: pins summarizer model and display options; every other key (pruneOn etc.) stays the user's. */ -}}
+{{- $config := dict -}}
+{{- if .chezmoi.stdin -}}
+{{-   $config = fromJson .chezmoi.stdin -}}
+{{- end -}}
+{{- $config = setValueAtPath "enabled" true $config -}}
+{{- $config = setValueAtPath "summarizerModel" (dict "model" "mistral/deepseek-v4-1-flash-1017" "thinkingLevel" "off") $config -}}
+{{- $config = setValueAtPath "showPruneStatusCost" false $config -}}
+{{- $config = setValueAtPath "useNerdFontIcons" true $config -}}
+{{- if and .chezmoi.stdin (eq (toJson $config) (toJson (fromJson .chezmoi.stdin))) -}}
+{{-   .chezmoi.stdin -}}
+{{- else -}}
+{{-   toPrettyJson $config -}}
+{{- end -}}
