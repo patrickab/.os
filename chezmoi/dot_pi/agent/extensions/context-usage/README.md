@@ -28,8 +28,11 @@ The transcript the model gets, built from the session (`buildSessionContext`, co
   - Conversation: `user` (also bash output), `assistant` (text), `thinking`, `toolCalls` (name + JSON arguments),
     `toolResults`, `summaries` (compaction, branch), `other` (custom extension messages)
   - Images are counted per category in `images`, never as characters
-- **Not counted**: request-time rewrites by other extensions (`context`, `context_with_system`,
-  `before_provider_request` handlers, e.g. pi-lens injections) and the provider's wire framing
+- **Source**: the last request as sent, captured in `context_with_system` after every `context` handler ran, so
+  pruning and other request-time rewrites count. Session messages added since follow it. Compaction, a branch switch
+  or a new session drop the capture; until the next request the session transcript stands in
+- **Not counted**: `context_with_system` handlers loaded after this extension, `before_provider_request` handlers
+  (e.g. pi-lens injections) and the provider's wire framing
 
 ## Tokens
 

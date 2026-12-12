@@ -5,14 +5,19 @@
  *
  * - The host side of `core.ts`: `collectInput` builds a `ContextInput` from the Pi session; `core.measureContext`
  *   does the counting
- * - The transcript is the session's (`buildSessionContext`, compaction-aware) in LLM form. Its system messages carry
- *   the prompt and tool declarations; before the first request it has none, so the prompt and tools the next request
- *   would declare lead it. For a model without `compat.supportsMidConvoSystemMessages` the system messages collapse
- *   into one leading message, as pi-ai's providers send them
- * - Not measured: request-time rewrites by other extensions (`context`, `context_with_system`,
- *   `before_provider_request` handlers) and provider wire framing
- * - Chars per token are learned per model: after every response its request (the transcript before it, against the
- *   input tokens the provider counted) is one sample in `<agent dir>/context-usage-ratios.json`. Until that store has
+ * - The transcript is the last request as sent: `context_with_system` captures it after every other extension's
+ *   `context` handler has run (pruning, windowing), so their rewrites count. Session messages added after that request
+ *   follow it as they are. The capture holds until compaction, a branch switch or a new session
+ * - Without a capture (no request yet in this process) the transcript is the session's (`buildSessionContext`,
+ *   compaction-aware) in LLM form. Its system messages carry the prompt and tool declarations; before the first
+ *   request it has none, so the prompt and tools the next request would declare lead it. For a model without
+ *   `compat.supportsMidConvoSystemMessages` the system messages collapse into one leading message, as pi-ai's
+ *   providers send them
+ * - Not measured: rewrites by `context_with_system` handlers loaded after this one, `before_provider_request`
+ *   handlers and provider wire framing
+ * - Chars per token are learned per model: after every response its request (the captured request, else the session
+ *   transcript before it, against the input tokens the provider counted) is one sample in
+ *   `<agent dir>/context-usage-ratios.json`. Until that store has
  *   `backfilledAt`, a session start fills it in the background from the existing sessions (`backfillRatios`) under the
  *   lock `context-usage-ratios.json.backfill` (its pid); a process that exits mid-way leaves the work to the next one
  * - Every breakdown goes out as the `context_usage` event (`contextUsageEvent`): on `pi.events` for extensions in the
@@ -104,9 +109,41 @@ function toInput(list: Tagged[], keepPatches: boolean): InputMessage[] {
 	}));
 }
 
+/** One request as sent (`context_with_system`), and the session leaf it was built from. */
+export interface CapturedRequest {
+	leafId: string | null;
+	messages: Message[];
+}
+
+const contentKey = (message: Message) => `${message.role}\u0000${JSON.stringify(message.content)}`;
+
+/**
+ * `request` tagged with session roles. LLM "user" messages are looked up by content among the session's messages, so a
+ * summary, custom message or bash execution keeps its category; one a handler added or rewrote stays "user".
+ */
+function tagRequest(request: Message[], session: Tagged[]): Tagged[] {
+	const roles = new Map(session.map(({ role, llm }) => [contentKey(llm), role]));
+	return request.map((llm) => ({ role: llm.role === "user" ? (roles.get(contentKey(llm)) ?? "user") : llm.role, llm }));
+}
+
+/**
+ * The captured request followed by the session messages added after its leaf. Null when the session no longer
+ * continues from that leaf (another branch): then the session transcript is the better guess.
+ */
+function fromCapture(entries: SessionEntry[], leafId: string | null, capture: CapturedRequest): Tagged[] | null {
+	if (capture.leafId !== null && !entries.some((entry) => entry.id === capture.leafId)) return null;
+	const before = tagged(entries, capture.leafId);
+	const now = tagged(entries, leafId);
+	if (now.length < before.length || before.some((item, index) => contentKey(now[index]!.llm) !== contentKey(item.llm))) return null;
+	return [...tagRequest(capture.messages, before), ...now.slice(before.length)];
+}
+
 /** The transcript the model gets now, in LLM form, each message tagged with its session role (see `InputMessage`). */
-export function transcript(pi: ExtensionAPI, ctx: ExtensionContext, options: PromptOptions): InputMessage[] {
-	const list = tagged(ctx.sessionManager.getEntries(), ctx.sessionManager.getLeafId());
+export function transcript(pi: ExtensionAPI, ctx: ExtensionContext, options: PromptOptions, capture?: CapturedRequest): InputMessage[] {
+	const entries = ctx.sessionManager.getEntries();
+	const captured = capture ? fromCapture(entries, ctx.sessionManager.getLeafId(), capture) : null;
+	if (captured) return toInput(captured, true);
+	const list = tagged(entries, ctx.sessionManager.getLeafId());
 	if (!list.some(({ llm }) => llm.role === "system")) {
 		const hidden = new Set(options.hiddenTools ?? []);
 		const sent = new Set((options.selectedTools ?? pi.getActiveTools()).filter((name) => !hidden.has(name)));
@@ -130,12 +167,15 @@ export function requestSample(
 	answer: SessionEntry,
 	model: Model<Api> | undefined,
 	byId?: Map<string, SessionEntry>,
+	capture?: CapturedRequest,
 ): number | null {
 	if (answer.type !== "message" || answer.message.role !== "assistant" || !answer.parentId) return null;
 	const { usage } = answer.message as AssistantMessage;
 	const inputTokens = (usage?.input ?? 0) + (usage?.cacheRead ?? 0) + (usage?.cacheWrite ?? 0);
 	if (inputTokens === 0) return null;
-	const list = tagged(entries, answer.parentId, byId);
+	// The captured request is what the provider counted; the session transcript is only right without rewrites.
+	const sent = capture?.leafId === answer.parentId;
+	const list = sent ? capture.messages.map((llm) => ({ role: llm.role, llm })) : tagged(entries, answer.parentId, byId);
 	if (!list.some(({ llm }) => llm.role === "system")) return null;
 	const breakdown = measureContext({
 		model: null,
@@ -143,7 +183,7 @@ export function requestSample(
 		usedTokens: null,
 		compaction: { enabled: false, reserveTokens: 0 },
 		contextFiles: [],
-		messages: toInput(list, keepsSystemPatches(model)),
+		messages: toInput(list, sent || keepsSystemPatches(model)),
 	});
 	if (breakdown.categories.some((category) => category.images > 0)) return null;
 	return sampleRatio(breakdown.totalChars, inputTokens);
@@ -245,7 +285,13 @@ export async function backfillRatios(path: string, findModel: (provider: string,
 	return store;
 }
 
-export function collectInput(pi: ExtensionAPI, ctx: ExtensionContext, options: PromptOptions, learned: LearnedRatio | null = null): ContextInput {
+export function collectInput(
+	pi: ExtensionAPI,
+	ctx: ExtensionContext,
+	options: PromptOptions,
+	learned: LearnedRatio | null = null,
+	capture?: CapturedRequest,
+): ContextInput {
 	const model = ctx.model;
 	const usage = ctx.getContextUsage();
 	const settings = pi.getSettings().compaction;
@@ -260,7 +306,7 @@ export function collectInput(pi: ExtensionAPI, ctx: ExtensionContext, options: P
 			reserveTokens: override?.reserveTokens ?? settings?.reserveTokens ?? DEFAULT_COMPACTION_SETTINGS.reserveTokens,
 		},
 		contextFiles: options.contextFiles ?? [],
-		messages: transcript(pi, ctx, options),
+		messages: transcript(pi, ctx, options, capture),
 		learned,
 	};
 }
@@ -272,10 +318,11 @@ export default function contextUsageExtension(pi: ExtensionAPI): void {
 	let active: ExtensionContext | undefined;
 	let current: ContextBreakdown | undefined;
 	let openView: TUI | undefined;
+	let capture: CapturedRequest | undefined;
 
 	const publish = (ctx: ExtensionContext): ContextBreakdown => {
 		const learned = ctx.model ? learnedRatio(store, modelKey(ctx.model.provider, ctx.model.id)) : null;
-		const breakdown = measureContext(collectInput(pi, ctx, options, learned));
+		const breakdown = measureContext(collectInput(pi, ctx, options, learned, capture));
 		current = breakdown;
 		const event = contextUsageEvent(breakdown);
 		pi.events.emit(CONTEXT_USAGE_EVENT, event);
@@ -292,15 +339,21 @@ export default function contextUsageExtension(pi: ExtensionAPI): void {
 		const answer = ctx.sessionManager.getEntry(messageEntryId);
 		if (answer?.type !== "message" || answer.message.role !== "assistant") return;
 		const { provider, model } = answer.message as AssistantMessage;
-		const ratio = requestSample(ctx.sessionManager.getEntries(), answer, ctx.modelRegistry.find(provider, model) ?? ctx.model);
+		const ratio = requestSample(ctx.sessionManager.getEntries(), answer, ctx.modelRegistry.find(provider, model) ?? ctx.model, undefined, capture);
 		if (ratio === null) return;
 		store = recordSamples(readRatioStore(storePath), modelKey(provider, model), [ratio], new Date().toISOString());
 		writeRatioStore(storePath, store);
 	};
 
 	const refresh = (_event: unknown, ctx: ExtensionContext) => void publish(ctx);
+	/** After compaction or a branch switch the last request no longer describes the context. */
+	const reset = (event: unknown, ctx: ExtensionContext) => {
+		capture = undefined;
+		refresh(event, ctx);
+	};
 	pi.on("session_start", (_event, ctx) => {
 		options = {};
+		capture = undefined;
 		active = ctx;
 		store = readRatioStore(storePath);
 		publish(ctx);
@@ -326,8 +379,12 @@ export default function contextUsageExtension(pi: ExtensionAPI): void {
 		}
 		publish(ctx);
 	});
-	pi.on("session_compact", refresh);
-	pi.on("session_tree", refresh);
+	pi.on("context_with_system", (event, ctx) => {
+		// SAFETY: after `context` handlers and `convertToLlm`, the request holds LLM messages only (docs/extensions.md).
+		capture = { leafId: ctx.sessionManager.getLeafId(), messages: event.messages as Message[] };
+	});
+	pi.on("session_compact", reset);
+	pi.on("session_tree", reset);
 	pi.on("model_select", refresh);
 	pi.on("session_shutdown", (_event, ctx) => {
 		current = undefined;

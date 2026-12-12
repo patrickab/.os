@@ -98,6 +98,52 @@ const patched = [
 	entry("4", "3", { role: "user", content: "again" }),
 ];
 
+describe("captured request", () => {
+	const head = { role: "system", content: "", sections: { preamble: "You are pi." }, toolsAdded: [] };
+	/** The request as a pruning extension sent it: the tool result replaced by a stub. */
+	const sent = [
+		head,
+		{ role: "user", content: [{ type: "text", text: "hello" }] },
+		entries[1]!.message,
+		{ role: "toolResult", toolCallId: "t", toolName: "read", content: [{ type: "text", text: "[pruned]" }], isError: false },
+	];
+	const results = (input: { messages: { role: string; content: unknown }[] }) =>
+		input.messages.filter((message) => message.role === "toolResult").map((message) => message.content);
+
+	test("the request as sent is measured, not the session it was built from", async () => {
+		const { pi, ctx, handlers } = harness("rpc");
+		await handlers.get("context_with_system")!({ messages: sent }, ctx);
+		const { messages } = collectInput(pi as any, ctx as any, {}, null, { leafId: "4", messages: sent as any });
+		expect(messages.map((message) => message.role)).toEqual(["system", "user", "assistant", "toolResult"]);
+		expect(results({ messages })).toEqual([[{ type: "text", text: "[pruned]" }]]);
+	});
+
+	test("session messages after the captured request follow it", () => {
+		const later = [...entries, entry("5", "4", { role: "user", content: "next" })];
+		const { pi, ctx } = harness("rpc", { session: later });
+		const { messages } = collectInput(pi as any, ctx as any, {}, null, { leafId: "4", messages: sent as any });
+		expect(messages.map((message) => message.role)).toEqual(["system", "user", "assistant", "toolResult", "user"]);
+		expect(messages.at(-1)!.content).toBe("next");
+	});
+
+	test("a capture from another branch is ignored", () => {
+		const { pi, ctx } = harness("rpc");
+		const other = { leafId: "x", messages: sent as any };
+		expect(results(collectInput(pi as any, ctx as any, {}, null, other))).toEqual([[{ type: "text", text: "body" }]]);
+	});
+
+	test("published after a request; a branch switch drops the capture", async () => {
+		const { ctx, handlers, events } = harness("rpc");
+		const total = () => (events.at(-1)![1] as ContextUsageEvent).breakdown.totalChars;
+		await handlers.get("session_start")!({}, ctx);
+		await handlers.get("context_with_system")!({ messages: sent }, ctx);
+		await handlers.get("turn_end")!({ messageEntryId: "2" }, ctx);
+		const pruned = total();
+		await handlers.get("session_tree")!({}, ctx);
+		expect(total()).not.toBe(pruned);
+	});
+});
+
 describe("collectInput", () => {
 	test("reads model and tokens; before the first request the prompt and sent tools lead the transcript", () => {
 		const { pi, ctx } = harness("rpc");
