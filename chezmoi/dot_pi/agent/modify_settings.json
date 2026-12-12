@@ -16,8 +16,8 @@
        extension patches Pi's JS and cannot override /model on the compiled binary.
        agent-factory is the current release (run_onchange_after_install-agent-factory.sh publishes the first one), never
        the clone: a clone is not updated by a landing, so Pi would run a plugin older than the factory command.
-       pi-context-prune is a fork in ~/git/pi-context-prune (context_prune takes the session model's own summary), built by
-       run_onchange_after_install-pi-context-prune.sh.
+       Own extensions and forks are `git:` sources: Pi clones them to ~/.pi/agent/git/… and `pi update --extensions`
+       pulls new pushes. Never point a package at a working copy in ~/git: every local edit would go live.
        Paths are relative to settings.json. */ -}}
 {{- $packages := list
       "npm:pi-subagents"
@@ -27,7 +27,7 @@
       "npm:pi-web-access"
       "npm:pi-lens"
       "npm:pi-rtk-optimizer"
-      "../../git/pi-context-prune"
+      "git:github.com/patrickab/pi-context-prune"
       "factory/releases/current"
       (dict "source" "npm:@xynogen/pix-models" "extensions" (list)) -}}
 {{- $settings = setValueAtPath "packages" $packages $settings -}}

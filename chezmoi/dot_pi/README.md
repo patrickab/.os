@@ -10,7 +10,6 @@ chezmoi/
   run_onchange_after_reconcile-pi-packages.sh.tmpl  reconcile now + the pix-models patch
   dot_config/mise/conf.d/agents.toml                pi itself and the agent-browser CLI, as mise tools
   run_onchange_after_install-omp-ui.sh.tmpl   npm install for extensions/omp-ui
-  run_onchange_after_install-pi-context-prune.sh  clone + build of the pi-context-prune fork
   dot_pi/agent/
     modify_settings.json        theme, UI keys, defaultTools: ["+codemode"]
     modify_web-search.json      brave, then exa
@@ -46,7 +45,25 @@ scripts/pix-models-newest-first.patch   applied to pix-models by run_onchange_af
 | `pi-web-access` | `web_search`, `fetch_content` |
 | `pi-agent-browser-native` | `agent_browser` tools |
 | `@xynogen/pix-models` | source only, used by `models-picker.ts` |
-| `pi-context-prune` (fork, `~/git/pi-context-prune`) | `context_prune` with the session model's own summary, `context_tree_query` |
+| `pi-context-prune` (fork, `git:github.com/patrickab/pi-context-prune`) | `context_prune` with the session model's own summary, `context_tree_query` |
+
+## Own extensions
+
+Add a new one to the `$packages` list in `dot_pi/agent/modify_settings.json`:
+
+| Kind | Source in the list | Edit in | Goes live |
+|---|---|---|---|
+| Own repo or fork | `git:github.com/<owner>/<repo>` | `~/git/<repo>` | push, then `pi update --extensions` and `/reload` |
+| Small, kept in this repo | file or folder under `dot_pi/agent/extensions/` (no list entry) | here | `chezmoi apply`, then `/reload` |
+| Third-party | `npm:<name>` | — | `pi update --extensions` |
+
+- Pi runs TypeScript directly: a `git:` package needs `pi.extensions` pointing at its `.ts` entry, no build step.
+- A plain Pi start does not update an installed `git:` package: `pi update --extensions` does (also run by
+  `run_onchange_after_reconcile-pi-packages.sh` when the list changes).
+- Try a change before pushing: `pi -ne -e ~/git/<repo>`. Without `-ne` the installed copy loads too and Pi refuses
+  the duplicate tool names.
+- Factory agents load their own list (`agents.extensions` in `~/.pi/agent/factory/agents.yaml`, not managed here):
+  name a `git:` package there by Pi's checkout, `~/.pi/agent/git/github.com/<owner>/<repo>`.
 
 ## factory
 
