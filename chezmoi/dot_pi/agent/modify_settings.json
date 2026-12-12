@@ -23,9 +23,9 @@
       "npm:pi-interactive-shell"
       "npm:pi-agent-browser-native"
       "npm:pi-web-access"
-      "npm:@jangmanj/pi-hashline"
       "npm:pi-lens"
       "npm:pi-rtk-optimizer"
+      "npm:pi-context-prune"
       "factory/releases/current"
       (dict "source" "npm:@xynogen/pix-models" "extensions" (list)) -}}
 {{- $settings = setValueAtPath "packages" $packages $settings -}}

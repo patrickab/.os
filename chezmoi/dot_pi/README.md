@@ -12,7 +12,6 @@ chezmoi/
   run_onchange_after_install-omp-ui.sh.tmpl   npm install for extensions/omp-ui
   dot_pi/agent/
     modify_settings.json        theme, UI keys, defaultTools: ["+codemode"]
-    modify_hashline.json        hashline for every model
     modify_web-search.json      brave, then exa
     modify_models-picker.json   hidden providers in /models
     themes/                     oh-lucy-evening-custom
@@ -43,7 +42,6 @@ scripts/pix-models-newest-first.patch   applied to pix-models by run_onchange_af
 | `pi-subagents` | subagent delegation |
 | `pi-intercom` | messages between pi sessions |
 | `pi-interactive-shell` | PTY sessions for interactive/long commands |
-| `@jangmanj/pi-hashline` | hashline `read` / `hashline_edit` |
 | `pi-web-access` | `web_search`, `fetch_content` |
 | `pi-agent-browser-native` | `agent_browser` tools |
 | `@xynogen/pix-models` | source only, used by `models-picker.ts` |
@@ -63,14 +61,14 @@ CLI, `factory-mcp`, Pi extension). It runs a coding task on its own in a Pi sess
 
 ## omp-ui
 
-Renders assistant Markdown and the `bash`, `read`, `hashline_edit`, `write`, `grep`, `find` cards with omp's `@oh-my-pi/pi-tui`. Display only; on render error it falls back to pi's row. Needs the omp theme file.
+Renders assistant Markdown and the `bash`, `read`, `write`, `grep`, `find` cards with omp's `@oh-my-pi/pi-tui`. Display only; on render error it falls back to pi's row. Needs the omp theme file.
 
 - Add a tool: map it in `OMP_TOOL_RENDERERS`, adapt args/results like `toOmpArgs` / `toOmpResult`.
 - Update omp: bump the version in `package.json`, check every mapped card.
 
 ## Rules
 
-- **One owner per tool/component.** `read`/`hashline_edit` → pi-hashline, editor → `minimal-ui.ts`, cards → omp-ui.
+- **One owner per tool/component.** editor → `minimal-ui.ts`, cards → omp-ui.
 - **Use `modify_*` for files pi writes** so chezmoi pins keys without prompting.
 - **Edit the source, never `~/.pi`.** `chezmoi-watch` fails when targets diverge.
 - **Removing:** `pi remove` leaves the package in `~/.pi/agent/npm`; chezmoi never deletes removed targets.
