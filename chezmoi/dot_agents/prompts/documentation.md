@@ -38,11 +38,10 @@ The lists below are examples of that test, not complete catalogues.
 
 | File | Purpose |
 | --- | --- |
-| `.docs/system-overview.md` | Purpose, concepts, capabilities, and main user workflows |
-| `.docs/architecture.md` | Components, data flow, persistence, integration contracts, and trust boundaries |
-| `.docs/module-map.md` | ASCII source tree, ownership, responsibilities, and implementation entry points |
+| `.docs/module-map.md` | The repository's tree with one line per directory and file: what each is for |
+| `.docs/map/<path>.md` | One page per directory and per file: what it is for, what it imports, what imports it, its public interfaces |
 
-- Generate these three files through `/repomix`. Keep their scopes complementary
+- Both are rendered by repo-map from the repository's map. Never edit them: a wrong line is fixed in the map
 - Repository-specific guide paths and loading rules belong in that repository's `AGENTS.md`
 
 ### Repository context at the start of a task
@@ -50,9 +49,7 @@ The lists below are examples of that test, not complete catalogues.
 - **Started with a brief** (factory task, subagent task): read what the brief names, nothing else from `.docs`
 - **Started without one** (a session the user talks to):
   - `.docs/module-map.md` when present
-  - `.docs/architecture.md` when the task touches contracts, data flow or more than one component
-  - `.docs/system-overview.md` only for questions about concepts or workflows
+  - The pages under `.docs/map/` of the directories the task touches
   - Never create absent files merely to start a task
-- **Before relying on one of these files**: run `git log --stat <hash>..HEAD` for its `Generated from <hash>` line. This read-only check needs no separate git authorization. The hash does not describe uncommitted state
-- **Provenance missing or context invalidated**: verify the relevant facts against source and tell the user to run `/repomix`. Never treat stale summaries as authority
+- **A line marked `?`, `!` or `~`** is unexplored, stale or unconfirmed: verify it against source. Never treat a stale line as authority
 - Load other repository guides only when relevant to the task

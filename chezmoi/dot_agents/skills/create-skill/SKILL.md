@@ -94,5 +94,4 @@ Reference extra files from `SKILL.md`; do not duplicate long content inline.
 ## Examples in this repo
 
 - Agent skill: `chezmoi/dot_agents/skills/to-prd/SKILL.md`
-- User command: `chezmoi/dot_agents/commands/repomix/SKILL.md`
 - User command: `chezmoi/dot_agents/commands/diff-commit/SKILL.md`

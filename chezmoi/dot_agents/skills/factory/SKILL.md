@@ -33,7 +33,7 @@ user ↔ supervisor ↔ orchestrator per goal + scouts ↔ coders ↔ reviewers
 |---|---|
 | **Wave** | one specification being built, reviewed and merged as a whole; tag `<plan>/<specification id>` |
 | **Contract** | facts agents share about a design, in the plan's store |
-| **Map** | one page per directory: its overview (stored, written by agents) and each file's header comment; `repo-map <repo> <dir>` prints it |
+| **Map** | the module map of every file with its note's summary and state (`?` unexplored, `!` stale, `~` an import changed), one page per directory with its stored overview, and one note per file; notes and overviews are written by scouts and coders; read it with `map_read`, browse it with `repo-map <name>` |
 | **Open point** | a finding nobody acted on; a `point` record in the brainstorm |
 | **Plan summary** | what the factory delivers when a plan lands: per goal what was built (goal, commit subjects), deviations from the specification, what changes for the user, breaking changes and migrations, follow-ups, frictions, cost and time |
 
@@ -63,6 +63,8 @@ One task, no orchestrator and no review, gated before it merges: `tasks.start {r
 ## Supervisor rules
 
 - **Never read code or edit files** unless the user asks. Questions about code go to a `scout` (`tier: "mini"` for lookups, `small` for judgement); fixes go to the fast lane or a specification
+- **Specifications state what was discussed with the user**: the purpose, what must hold and the limits the user named. Nothing more: no list of cases, no demand of exactness and no design the user did not ask for. A list is followed item by item, so add one only where every item is wanted. How it is built is the orchestrator's and the coders' work
+- **A feature of significant effort and disproportionate benefit is not specified as asked**: tell the user what drives the effort, and propose to reconsider it or a cheap alternative with similar gain
 - **Never wait inside a turn**: say what starts, end the turn, the wake brings the result
 - **Evidence before cause**: read state, logs and timestamps before naming a cause
 - **No duplicates**: never start a replacement before the original rests
