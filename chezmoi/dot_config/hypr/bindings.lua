@@ -60,11 +60,29 @@ if o.dictation_installed and o.dictation_installed() then
   hl.unbind("ISO_Level3_Shift")
 end
 
--- Infinite scrolling: focus and swap wrap around the ends of the strip.
--- Windows are laid out on one line (at.x is consistent across the strip, also
--- off-screen), so "at the end" means no tiled window lies further in that
--- direction. Native focus/swap can't be used to detect it: at the edge
--- Hyprland moves focus back to a neighbour instead of staying put.
+-- ALT+F: toggle the focused column between full screen width and the layout's
+-- default column width (scrolling:column_width, half the screen here). Unlike
+-- "maximized" fullscreen the column stays tiled: neighbours scroll off-tape.
+-- Stateless: "expanded" is read from the column's actual width, so it survives
+-- config reloads and swapcol moves (the width lives in the column).
+o.bind("ALT + F", "Toggle full-width column", function()
+  local win = hl.get_active_window()
+  local monitor = hl.get_active_monitor()
+  if not win or not monitor then return end
+  local expanded = win.size.x >= (monitor.width / monitor.scale) * 0.9
+  local ok, default = pcall(hl.get_config, "scrolling:column_width")
+  default = (ok and tonumber(default)) or 0.5
+  hl.dispatch(hl.dsp.layout("colresize " .. (expanded and default or 1.0)))
+end)
+
+-- Swaps go through layoutmsg swapcol, not the generic "swapwindow" dispatcher:
+-- swapcol swaps whole columns, so a window's width travels with it; swapwindow
+-- would trade the columns' contents around and leave widths behind.
+-- Focus/swap wrap around the ends of the strip. Windows are laid out on one
+-- line (at.x is consistent across the strip, also off-screen), so "at the end"
+-- means no tiled window lies further in that direction. Native focus/swap
+-- can't be used to detect it: at the edge Hyprland moves focus back to a
+-- neighbour instead of staying put.
 local function strip_windows(active)
   local list = {}
   for _, w in ipairs(hl.get_windows()) do
@@ -75,8 +93,6 @@ local function strip_windows(active)
   return list
 end
 
--- Extreme window in a direction: leftmost for "l", rightmost for "r"; ties go
--- to the topmost.
 local function extreme(list, dir)
   local best
   for _, w in ipairs(list) do
@@ -109,20 +125,7 @@ local function wrap_focus(dir)
 end
 
 local function wrap_swap(dir)
-  local active = hl.get_active_window()
-  if not active then return end
-  local list = strip_windows(active)
-  if not at_edge(active, list, dir) then
-    hl.dispatch(hl.dsp.window.swap({ direction = dir }))
-    return
-  end
-  -- Carry the window across to the other end by swapping the opposite way.
-  local back = dir == "r" and "l" or "r"
-  for _ = 1, #list do
-    local cur = hl.get_active_window()
-    if at_edge(cur, strip_windows(cur), back) then break end
-    hl.dispatch(hl.dsp.window.swap({ direction = back }))
-  end
+  hl.dispatch(hl.dsp.layout("swapcol " .. dir))
 end
 
 hl.unbind("SUPER + LEFT")
