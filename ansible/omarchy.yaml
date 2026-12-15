@@ -19,6 +19,7 @@
           - libreoffice-fresh
           - obsidian
           - typora
+          - folio
         state: absent
       become: yes
 
@@ -100,8 +101,13 @@
       pacman:
         name:
           # omarchy utilities go here
+          - nautilus
         state: present
       become: yes
+
+    - name: Set nautilus as default file manager
+      ansible.builtin.command: xdg-mime default org.gnome.Nautilus.desktop inode/directory
+      become: no
 
     - name: Install hyprmon from AUR
       ansible.builtin.command: omarchy pkg aur add hyprmon-bin
