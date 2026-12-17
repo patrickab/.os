@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: to-prd
 description: Turn the current conversation context into a PRD. When called directly, publishes it as a GitHub issue. When called by to-issues, writes the PRD to .docs/ without publishing.
 ---

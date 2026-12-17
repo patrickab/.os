@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: solve-issue
 description: Use when solving GitLab issues locally with glab, issue intake, branch setup, assessment, implementation, validation, and commits.
 ---

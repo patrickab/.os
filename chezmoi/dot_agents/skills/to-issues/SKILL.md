@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: to-issues
 description: Turn the current conversation context into multiple separately implementable GitHub issues for parallel agent work. First produces a PRD via to-prd, then decomposes it into agent-sized issues.
 ---

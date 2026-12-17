@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: wizard
 description: Generate a gum/fzf-driven terminal UI for a multi-step workflow — menu-and-case dispatch, confirmation gates, spinners, fuzzy pickers, and (when the workflow calls for it) a persistent tmux job you can check back on. Use for multi-step ops you want a nice terminal script for instead of re-deriving each time. Don't invoke this for a single one-off command.
 ---

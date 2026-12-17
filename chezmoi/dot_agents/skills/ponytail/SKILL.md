@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: ponytail
 description: Lazy senior dev mode. Apply before writing any code — climb the YAGNI ladder to write only what the task needs, never cutting validation, security, or accessibility. Use on every coding task.
 ---

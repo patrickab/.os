@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: gitlab
 description: "Interact with GitLab via authenticated glab: issues, comments, merge requests, pipelines, uploads, and REST API resources."
 ---

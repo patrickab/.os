@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: worktree
 description: "Create or remove git worktrees with conventional or agent-chosen names. Use for /worktree, optionally with a GitLab issue number, or /worktree remove <name>."
 ---

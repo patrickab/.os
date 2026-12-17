@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: factory
 description: Supervise the agent factory from an approved brainstorm plan to the user's final report. Approval starts one wave per specification; an orchestrator per wave designs contracts and tasks, coders build, reviewers gate, the factory merges and lands the plan without stopping for the user. Also the fast lane for small changes. Use when the user asks to implement a plan, a specification, issues or a quick fix with agents.
 ---

@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: ssh
 description: Run commands on remote machines over SSH. Hosts are defined per device in ~/.ssh/config.local. Use for any remote execution or file access.
 ---

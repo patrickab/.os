@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: brainstorm
 description: Help the user organize ideas and turn them into specifications the agent factory can build. Use when the user brings an idea, thinks aloud about what to build next, asks what is open or decided, or wants a plan specified. Opens the repository's brainstorm (ideas, questions, decisions, plans, specifications); approving a plan starts it in the factory.
 ---

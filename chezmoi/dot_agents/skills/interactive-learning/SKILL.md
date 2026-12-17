@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: interactive-learning
 description: Build concise interactive explainers and evidence-backed scientific reports as a minimalist React and Python application. Use for teaching a concept, explaining a paper, or researching and comparing scientific publications.
 ---

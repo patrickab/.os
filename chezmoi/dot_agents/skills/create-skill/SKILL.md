@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: create-skill
 description: Create or update agent skills and slash commands in the ~/.os dotfiles source tree. Use when the user asks to add, author, or scaffold a skill or command for cursor, codex, opencode, or claude.
 ---
