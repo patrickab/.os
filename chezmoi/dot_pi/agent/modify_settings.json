@@ -20,12 +20,10 @@
        pulls new pushes. Never point a package at a working copy in ~/git: every local edit would go live.
        Paths are relative to settings.json. */ -}}
 {{- $packages := list
-      "npm:pi-subagents"
       "npm:pi-intercom"
       "npm:pi-interactive-shell"
       "npm:pi-agent-browser-native"
       "npm:pi-web-access"
-      "npm:pi-lens"
       "npm:pi-rtk-optimizer"
       "git:github.com/patrickab/pi-context-prune"
       "factory/releases/current"
@@ -34,16 +32,6 @@
 {{- /* Omarchy symlinks its own pi bundle into extensions/omarchy (from /usr/share/omarchy/default/agents/pi). Its web_search
        clashes with pi-web-access's tool of the same name, and pi then refuses to start. The path is relative to ~/.pi/agent. */ -}}
 {{- $settings = setValueAtPath "extensions" (list "-extensions/omarchy/extensions/web-search.ts") $settings -}}
-{{- /* pi-subagents: one model per role (oracle judges, scout reads, worker writes, reviewer reviews). Unpinned roles run on the default instead of the parent's model. */ -}}
-{{- $subagents := dict
-      "defaultModel" "anthropic/claude-sonnet-5-5"
-      "agentOverrides" (dict
-        "oracle" (dict "model" "anthropic/claude-fable-5-2" "thinking" "high")
-        "scout" (dict "model" "anthropic/claude-sonnet-5-5" "thinking" "low")
-        "worker" (dict "model" "anthropic/claude-opus-5-5" "thinking" "medium")
-        "reviewer" (dict "model" "anthropic/claude-opus-5-5" "thinking" "high" "tools" (list "read" "grep" "find" "ls" "bash" "write" "watchdog_diff" "contact_supervisor"))
-        "delegate" (dict "model" "anthropic/claude-sonnet-5-5" "thinking" "low")) -}}
-{{- $settings = setValueAtPath "subagents" $subagents $settings -}}
 {{- /* Unchanged input goes back byte for byte: a reformatted copy differs from what the file's owner wrote, and chezmoi then asks on a TTY that chezmoi-watch does not have. */ -}}
 {{- if and .chezmoi.stdin (eq (toJson $settings) (toJson (fromJson .chezmoi.stdin))) -}}
 {{-   .chezmoi.stdin -}}

@@ -85,7 +85,7 @@ Sources in `~/.os/chezmoi/`, deployed by chezmoi.
 | The protocol itself | `dot_agents/skills/factory/SKILL.md` |
 | Testing, long-running processes, plain subagent use | `dot_agents/prompts/`: `code-quality.md` "Testing & verification", `core.md` "Long-running processes" with `harness-pi.md` and `harness-generic.md`, `agent-communication.md` |
 | Working in a worktree (overlay venv, packages, submodules) | `dot_agents/skills/worktree/SKILL.md` |
-| Models, thinking and tools of scouts | `dot_pi/agent/modify_settings.json` (`subagents`) |
+| Models, thinking and tools of scouts | the factory's settings per repo (`factory settings.get`, `roles.scout`) |
 | Models of coders and reviewers | the factory's settings per repo (`factory settings.get`) |
 | A repo's gates, hooks and role prompts | its `factory.yaml` and `.factory/agents/` |
 | Worktrees ready to work in | `dot_local/bin/executable_agent-worktree`, `/worktree` in `dot_pi/agent/extensions/worktree.ts` |

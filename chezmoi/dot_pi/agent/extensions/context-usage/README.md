@@ -32,7 +32,7 @@ The transcript the model gets, built from the session (`buildSessionContext`, co
   pruning and other request-time rewrites count. Session messages added since follow it. Compaction, a branch switch
   or a new session drop the capture; until the next request the session transcript stands in
 - **Not counted**: `context_with_system` handlers loaded after this extension, `before_provider_request` handlers
-  (e.g. pi-lens injections) and the provider's wire framing
+  and the provider's wire framing
 
 ## Tokens
 

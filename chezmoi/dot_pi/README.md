@@ -15,7 +15,6 @@ chezmoi/
     modify_web-search.json      brave, then exa
     modify_models-picker.json   hidden providers in /models
     themes/                     oh-lucy-evening-custom
-    agents/reviewer.md          overrides the pi-subagents builtin `reviewer`: adds `bash`, read/check only by prompt rule
     extensions/
       minimal-ui.ts       prompt + status line
       omp-ui/             omp Markdown and tool cards
@@ -39,7 +38,6 @@ scripts/pix-models-newest-first.patch   applied to pix-models by run_onchange_af
 
 | Package | Provides |
 |---|---|
-| `pi-subagents` | subagent delegation |
 | `pi-intercom` | messages between pi sessions |
 | `pi-interactive-shell` | PTY sessions for interactive/long commands |
 | `pi-web-access` | `web_search`, `fetch_content` |
@@ -90,5 +88,5 @@ Renders assistant Markdown and the `bash`, `read`, `write`, `grep`, `find` cards
 - **One owner per tool/component.** editor → `minimal-ui.ts`, cards → omp-ui.
 - **Use `modify_*` for files pi writes** so chezmoi pins keys without prompting.
 - **Edit the source, never `~/.pi`.** `chezmoi-watch` fails when targets diverge.
-- **Removing:** `pi remove` leaves the package in `~/.pi/agent/npm`; chezmoi never deletes removed targets.
+- **Removing:** `pi remove` prunes `~/.pi/agent/npm` (package.json and node_modules) but leaves settings keys it does not own (`subagents`, its changelog entry) — delete those by hand; chezmoi never deletes removed targets.
 - **Restart pi** after changes; `/reload` may keep old code.
