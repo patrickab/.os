@@ -53,6 +53,12 @@ if command -v omarchy &>/dev/null; then
   fi
 fi
 
+# Omarchy's bundled agent skills load on demand only (see the script).
+if command -v omarchy &>/dev/null; then
+  echo "==> Gating Omarchy agent skills..."
+  ~/.os/scripts/gate-omarchy-skills.sh
+fi
+
 # Enable and start the auto-apply watcher so future edits to ~/.os/chezmoi/
 # take effect without re-running this script. Reloading every time also
 # recovers an enabled-but-stopped unit after a failed earlier run.

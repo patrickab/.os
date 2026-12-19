@@ -46,9 +46,20 @@ const view: { prefs: Prefs; selected: string | null; raw: () => Lists } = {
 	raw: () => ({ chat: [], classifiers: [], images: [] }),
 };
 
+/** Mistral ids on the Vibe plan (`~/.os/scripts/sync-vibe-models.mjs`); no file means no restriction. */
+function onPlan(model: any): boolean {
+	if (model.provider !== "mistral") return true;
+	try {
+		return (JSON.parse(readFileSync(join(homedir(), ".pi/agent/vibe-plan-models.json"), "utf8")) as string[]).includes(model.id);
+	} catch {
+		return true;
+	}
+}
+
 function filterLists(lists: Lists): Lists {
 	const keep = (model: any) =>
-		view.selected ? model.provider === view.selected : !view.prefs.disabled.includes(model.provider);
+		onPlan(model) &&
+		(view.selected ? model.provider === view.selected : !view.prefs.disabled.includes(model.provider));
 	return {
 		chat: lists.chat.filter(keep),
 		classifiers: lists.classifiers.filter(keep),
@@ -74,7 +85,7 @@ export default async function (pi: ExtensionAPI) {
 			const raw = view.raw();
 			const models: any[] = (this as any).tab === "classifier" ? raw.classifiers : (this as any).tab === "image" ? raw.images : raw.chat;
 			const counts = new Map<string, number>();
-			for (const model of models) counts.set(model.provider, (counts.get(model.provider) ?? 0) + 1);
+			for (const model of models.filter(onPlan)) counts.set(model.provider, (counts.get(model.provider) ?? 0) + 1);
 			const rank = (name: string) => {
 				const index = view.prefs.recent.indexOf(name);
 				return index < 0 ? Number.MAX_SAFE_INTEGER : index;

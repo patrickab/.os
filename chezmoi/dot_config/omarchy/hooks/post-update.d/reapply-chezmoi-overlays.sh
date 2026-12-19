@@ -44,3 +44,8 @@ if [[ -f "$OPENCODE_CONF" ]] && command -v jq &>/dev/null; then
   jq '.watcher.ignore = ((.watcher.ignore // []) + ["uv.lock"] | unique)' "$OPENCODE_CONF" > "$tmp" \
     && mv "$tmp" "$OPENCODE_CONF"
 fi
+
+# 6. Omarchy agent skills — Omarchy overwrites its root-owned SKILL.md files on
+#    update, which re-lists them in every pi session. Re-gate (needs sudo, so
+#    non-interactive here: skips with a message if a password is required).
+SUDO_NONINTERACTIVE=1 "$HOME/.os/scripts/gate-omarchy-skills.sh" || true

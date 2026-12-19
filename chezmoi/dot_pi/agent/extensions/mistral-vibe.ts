@@ -15,8 +15,9 @@
  * the live provider object the model registry hands out (idempotent; re-applied
  * on session_start, since a registry refresh may rebuild the provider).
  *
- * The minted key is a regular Mistral API key billed against the plan's Vibe Code
- * quota; it does not expire or rotate. The built-in env resolution
+ * The minted key is a regular Mistral API key; it does not expire or rotate. It only
+ * draws on the Vibe Code quota when requests carry metadata.call_source = "vibe_code",
+ * which the pi-vibe-attribution package adds (gigachad-bot's gateway adds it itself). The built-in env resolution
  * (MISTRAL_API_KEY) keeps working when no stored credential exists.
  */
 import { createHash, randomBytes } from "node:crypto";

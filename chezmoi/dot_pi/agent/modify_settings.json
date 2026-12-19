@@ -24,6 +24,7 @@
       "npm:pi-agent-browser-native"
       "npm:pi-web-access"
       "npm:pi-rtk-optimizer"
+      "npm:pi-vibe-attribution"
       "git:github.com/patrickab/pi-context-prune"
       "factory/releases/current"
       (dict "source" "npm:@xynogen/pix-models" "extensions" (list)) -}}
