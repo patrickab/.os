@@ -1,47 +1,107 @@
 #!/usr/bin/env bash
-# agent-proc: observable, self-cleaning tmux processes for agents
+# agent-proc: observable tmux processes for agents, with output kept on disk
+# The API behind pi's agent_terminal tool (~/.pi/agent/extensions/agent-proc.ts) and the CLI other harnesses use.
+#
+# - A running process is tmux window agent-<name> in session <repo> (git toplevel basename, or $AGENT_PROC_SESSION).
+#   The session holds only agent windows: it is created with the first one and ends with the last one
+# - Its output streams to $STATE/<repo>/<name>.log (pipe-pane, raw with colors). On exit the window closes and
+#   <name>.exit (exit code) is written; log and exit stay on disk, never deleted. A reused name moves the old run to old/
+# - AGENT_PROC_OWNER tags a run (pi: the session id) in <name>.owner, so `ps` can count one owner's processes
+# - `ps` output is the machine contract: one tab-separated line per run of every repo:
+#   session, window name, running|<exit code>|stopped|lost, owner, reported (0|1)
+#   lost: no window and no exit code, e.g. the tmux server died with a reboot
 set -euo pipefail
+shopt -s nullglob dotglob
 S=${AGENT_PROC_SESSION:-$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")}
-TTL=${AGENT_PROC_TTL:-1800} # finished window self-closes after this many seconds if uncollected
+ROOT=${XDG_STATE_HOME:-$HOME/.local/state}/agent-proc
+D=$ROOT/$S
 T=(tmux ${AGENT_PROC_SOCKET:+-L "$AGENT_PROC_SOCKET"})
 
-win() { "${T[@]}" list-windows -t "=$S" -F '#{window_id} #{window_name}' 2>/dev/null |
+win() { "${T[@]}" list-windows -t "=$S:" -F '#{window_id} #{window_name}' 2>/dev/null |
   awk -v n="agent-$1" '$2==n{print $1; exit}'; }
-need() { id=$(win "$1"); [ -n "$id" ] || { echo "no window agent-$1 in $S" >&2; exit 2; }; }
-rc_of() { "${T[@]}" show -wqv -t "$1" @rc 2>/dev/null; }
-tail_of() { "${T[@]}" capture-pane -p -t "$1" -S -"$2" | awk 'NF{for(;n>0;n--)print "";print;next}{n++}'; }
+need() { id=$(win "$1"); [ -n "$id" ] || { echo "agent-$1 is not running in $S" >&2; exit 2; }; }
+has_log() { [ -e "$D/$1.log" ] || { echo "no run agent-$1 in $S (logs: $D)" >&2; exit 2; }; }
+# plain text for agents: drop escape sequences, keep what a \r-redrawn line (progress bar) ended as
+clean() { perl -pe 's/\e\[[0-9;?<=>]*[ -\/]*[@-~]//g; s/\e\][^\a\e]*(\a|\e\\)//g; s/\e[()][0-9A-Za-z]//g; s/\e[=>78]//g' |
+  awk '{sub(/\r+$/, ""); n=split($0, a, "\r"); print a[n]}'; }
+tail_log() { clean <"$D/$1.log" | tail -n "$2"; }
 
-cmd=${1:?usage: agent-proc start|wait|logs|stop|ls}; shift
+cmd=${1:?usage: agent-proc start|wait|logs|send|keys|stop|mark|ps|ls|browse}; shift
 case $cmd in
 start) # start <name> <shell command>
   name=${1:?name}; shift
-  [ -z "$(win "$name")" ] || { echo "agent-$name already exists in $S" >&2; exit 1; }
-  "${T[@]}" has -t "=$S" 2>/dev/null || # a fresh server inherits this env: strip agent-only vars so user shells keep colors
-    env -u NO_COLOR -u CARGO_TERM_PROGRESS_WHEN -u GIT_TERMINAL_PROMPT TERM=xterm-256color "${T[@]}" new-session -d -s "$S" -c "$PWD"
-  id=$("${T[@]}" new-window -d -P -F '#{window_id}' -t "=$S:" -n "agent-$name" -c "$PWD" bash -c '
+  [[ $name =~ ^[A-Za-z0-9_.-]+$ ]] || { echo "name may only hold letters, digits, . _ -" >&2; exit 64; }
+  [ -z "$(win "$name")" ] || { echo "agent-$name is already running in $S" >&2; exit 1; }
+  mkdir -p "$D"
+  if [ -e "$D/$name.log" ]; then # keep the previous run of this name
+    mkdir -p "$D/old"; ts=$(date -r "$D/$name.log" +%Y%m%d-%H%M%S)
+    for f in "$D/$name".{log,exit,cmd,owner,reported}; do [ -e "$f" ] && mv "$f" "$D/old/$name.$ts.${f##*.}"; done
+  fi
+  printf '%s\n' "$*" >"$D/$name.cmd"; : >"$D/$name.log"
+  [ -z "${AGENT_PROC_OWNER:-}" ] || printf '%s\n' "$AGENT_PROC_OWNER" >"$D/$name.owner"
+  W=(bash -c '
+    tmux pipe-pane -t "$TMUX_PANE" "exec cat >> $(printf %q "$2")"
     trap : INT
     bash -o pipefail -c "$1"; rc=$?
     printf "\n[process exited %s]\n" "$rc"
-    tmux set -w -t "$TMUX_PANE" @rc "$rc"
-    sleep "$2"' agent-proc "$*" "$TTL")
-  "${T[@]}" set -w -t "$id" @agent 1
-  echo "started agent-$name. Watch: tmux ${AGENT_PROC_SOCKET:+-L $AGENT_PROC_SOCKET }attach -t $S" ;;
-wait) # wait <name> [timeout_s=600]: on exit print tail, close window, return rc
-  need "${1:?name}"; end=$((SECONDS + ${2:-600}))
-  until rc=$(rc_of "$id") && [ -n "$rc" ]; do
-    [ -n "$(win "$1")" ] || { echo "agent-$1 vanished before reporting" >&2; exit 2; }
-    ((SECONDS < end)) || { tail_of "$id" 20; echo "[still running]"; exit 124; }
+    sleep 0.3 # let pipe-pane flush the tail
+    printf "%s\n" "$rc" >"$3"' agent-proc "$*" "$D/$name.log" "$D/$name.exit")
+  if "${T[@]}" has -t "=$S" 2>/dev/null; then
+    id=$("${T[@]}" new-window -d -P -F '#{window_id}' -t "=$S:" -n "agent-$name" -c "$PWD" "${W[@]}")
+  else # a fresh server inherits this env: strip agent-only vars so the processes keep colors
+    id=$(env -u NO_COLOR -u CARGO_TERM_PROGRESS_WHEN -u GIT_TERMINAL_PROMPT TERM=xterm-256color \
+      "${T[@]}" new-session -d -P -F '#{window_id}' -s "$S" -n "agent-$name" -c "$PWD" "${W[@]}")
+  fi
+  "${T[@]}" set -w -t "$id" @agent 1 2>/dev/null || true # a fast command may be gone already
+  [ -z "${AGENT_PROC_OWNER:-}" ] || "${T[@]}" set -w -t "$id" @owner "$AGENT_PROC_OWNER" 2>/dev/null || true
+  echo "started agent-$name. Watch: tmux ${AGENT_PROC_SOCKET:+-L $AGENT_PROC_SOCKET }attach -t $S. Log: $D/$name.log" ;;
+wait) # wait <name> [timeout_s=600]: on exit print the tail, return the exit code
+  name=${1:?name}; has_log "$name"; end=$((SECONDS + ${2:-600}))
+  until [ -e "$D/$name.exit" ]; do
+    [ -n "$(win "$name")" ] || { sleep 1; [ -e "$D/$name.exit" ] && break; echo "agent-$name vanished without exit code" >&2; exit 2; }
+    ((SECONDS < end)) || { tail_log "$name" 20; echo "[still running]"; exit 124; }
     sleep 1
   done
-  tail_of "$id" "${AGENT_PROC_LINES:-100}"
-  "${T[@]}" kill-window -t "$id"; exit "$rc" ;;
-logs) # logs <name> [lines=100]
-  need "${1:?name}"; tail_of "$id" "${2:-100}" ;;
-stop) # stop <name>: C-c, grace 3s, close window
-  need "${1:?name}"; "${T[@]}" send-keys -t "$id" C-c
-  for _ in {1..3}; do [ -n "$(rc_of "$id")" ] && break; sleep 1; done
-  tail_of "$id" 20; "${T[@]}" kill-window -t "$id" ;;
-ls)
-  "${T[@]}" list-windows -t "=$S" -f '#{@agent}' -F '#{window_name} #{?#{@rc},exited #{@rc},running}' 2>/dev/null || true ;;
+  tail_log "$name" "${AGENT_PROC_LINES:-100}"; rc=$(<"$D/$name.exit"); [[ $rc =~ ^[0-9]+$ ]] && exit "$rc"; exit 1 ;;
+logs) # logs <name> [lines=100] [grep ERE]: last lines of the log, or its last lines matching, case-insensitive
+  name=${1:?name}; has_log "$name"
+  if [ -n "${3:-}" ]; then clean <"$D/$name.log" | grep -iE -- "$3" | tail -n "${2:-100}" || true
+  else tail_log "$name" "${2:-100}"; fi ;;
+send) # send <name> <text>: type text + Enter (answer a prompt, feed a REPL)
+  need "${1:?name}"; shift; "${T[@]}" send-keys -t "$id" -l -- "$*"; "${T[@]}" send-keys -t "$id" Enter ;;
+keys) # keys <name> <key...>: raw tmux keys, e.g. C-c Enter Up
+  need "${1:?name}"; shift; "${T[@]}" send-keys -t "$id" "$@" ;;
+mark) # mark <name>: flag a run as reported, so a restarted watcher does not report it twice
+  has_log "${1:?name}"; touch "$D/$1.reported" ;;
+stop) # stop <name>: C-c, grace 3s, then close the window; exit code "stopped" if the process left none
+  name=${1:?name}; has_log "$name"; id=$(win "$name")
+  if [ -n "$id" ]; then
+    "${T[@]}" send-keys -t "$id" C-c 2>/dev/null || true
+    for _ in {1..30}; do [ -e "$D/$name.exit" ] && break; sleep 0.1; done
+    "${T[@]}" kill-window -t "$id" 2>/dev/null || true
+  fi
+  [ -e "$D/$name.exit" ] || echo stopped >"$D/$name.exit"
+  tail_log "$name" 20 ;;
+ps) # every run of every repo; see the contract above
+  declare -A live=()
+  while IFS=$'\t' read -r s w owner; do
+    [ -n "$s" ] && [ ! -e "$ROOT/$s/${w#agent-}.exit" ] && live["$s/${w#agent-}"]=1 && printf '%s\t%s\trunning\t%s\t0\n' "$s" "$w" "$owner"
+  done < <("${T[@]}" list-windows -a -f '#{@agent}' -F '#{session_name}	#{window_name}	#{@owner}' 2>/dev/null || true)
+  for log in "$ROOT"/*/*.log; do
+    d=${log%/*}; n=${log##*/}; n=${n%.log}; [ -z "${live["${d##*/}/$n"]:-}" ] || continue
+    state=lost; [ -e "$d/$n.exit" ] && state=$(<"$d/$n.exit")
+    [ "$state" != lost ] || [ "$(date +%s)" -gt "$(($(date -r "$log" +%s) + 5))" ] || continue # a run that is just starting
+    printf '%s\tagent-%s\t%s\t%s\t%s\n' "${d##*/}" "$n" "$state" "$(cat "$d/$n.owner" 2>/dev/null)" "$([ -e "$d/$n.reported" ] && echo 1 || echo 0)"
+  done ;;
+ls) # runs of this repo
+  "$0" ps | awk -F'\t' -v s="$S" '$1==s{print $2, ($3=="running" ? "running" : "exited " $3)}' ;;
+browse) # pick a finished run of this repo and read its log with colors (user view)
+  cd "$D" 2>/dev/null || { echo "no runs in $S"; exit 0; }
+  list() { for f in $(ls -t -- *.exit 2>/dev/null); do printf '%s\t%s\t%s\n' "${f%.exit}" "$(<"$f")" "$(head -c 80 "${f%.exit}.cmd" 2>/dev/null | head -n1)"; done; }
+  [ -n "$(list)" ] || { echo "no finished runs in $S"; exit 0; }
+  while sel=$(list | fzf --delimiter='\t' --with-nth=1,2,3 --tabstop=24 --reverse --ansi --header="finished runs of $S · enter: read log · esc: close" \
+      --preview='tail -n 200 {1}.log' --preview-window='down,60%,follow'); do
+    less -R +G -- "${sel%%$'\t'*}.log"
+  done ;;
 *) echo "unknown: $cmd" >&2; exit 64 ;;
 esac

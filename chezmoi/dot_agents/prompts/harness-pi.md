@@ -1,12 +1,12 @@
 
 ### Long-running processes
 
-Use the `interactive_shell` tool (skill `interactive-shell`; call `enable_interactive_shell` first when the tool is missing).
+Use the `agent_terminal` tool (wraps `agent-proc`: tmux session `<repo>`, window `agent-<name>`).
 
-- Finite job (tests, build, training): `mode: "dispatch", background: true`, a `name`, a hard `timeout` and `handsFree: { autoExitOnQuiet: false }`. End the turn: the wake-up brings the output tail and the log path
-- Watcher or gate: `mode: "monitor"` with triggers on the lines that matter and a hard `timeout`
-- Server: `mode: "dispatch", background: true`, tell the user they can `/attach`, and kill it once no longer needed
-- Before finishing, kill or dismiss every session you started, except long-lived work the user wants
+- Finite job (tests, build, training): `start` with a `name`, then end the turn: you are woken with the exit code and output tail. Never poll
+- Server or watcher: `start` with `notify` set to a regex for the lines that matter (e.g. `listening|error`). Tell the user they can `tmux attach -t <repo>`. `stop` it once no longer needed
+- Inspect with `logs` plus `grep` or `lines`. Interactive programs: `send` text, `keys` for named keys
+- Before finishing, stop every process you started, except long-lived work the user wants
 
 ### Web tools
 

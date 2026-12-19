@@ -10,7 +10,7 @@
 {{- /* tinyModel: the cheap model extensions use for small side jobs (extensions/session-titles.ts names sessions with it). Not a pi setting; pi keeps unknown keys. Independent of the factory's model tiers. */ -}}
 {{- $settings = setValueAtPath "tinyModel" "mistral/deepseek-v4-1-flash-1017" $settings -}}
 {{- /* defaultTools guarantees these are declared with full descriptions; it does not hide others (direct extension tools stay active). A `+` list adds to Pi's default tools. Codemode lets the model script other tools; tool_search loads the rest. */ -}}
-{{- $settings = setValueAtPath "defaultTools" (list "+codemode" "+interactive_shell" "+tool_search") $settings -}}
+{{- $settings = setValueAtPath "defaultTools" (list "+codemode" "+tool_search") $settings -}}
 {{- /* Pi's packages, declared here: Pi installs a missing one when it starts. Add or remove a line, nothing else.
        pix-models is a source only (`extensions` empty): extensions/models-picker.ts loads it as /models, because its own
        extension patches Pi's JS and cannot override /model on the compiled binary.
@@ -21,7 +21,6 @@
        Paths are relative to settings.json. */ -}}
 {{- $packages := list
       "npm:pi-intercom"
-      "npm:pi-interactive-shell"
       "npm:pi-agent-browser-native"
       "npm:pi-web-access"
       "npm:pi-rtk-optimizer"

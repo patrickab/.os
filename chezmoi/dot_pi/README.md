@@ -39,7 +39,6 @@ scripts/pix-models-newest-first.patch   applied to pix-models by run_onchange_af
 | Package | Provides |
 |---|---|
 | `pi-intercom` | messages between pi sessions |
-| `pi-interactive-shell` | PTY sessions for interactive/long commands |
 | `pi-web-access` | `web_search`, `fetch_content` |
 | `pi-agent-browser-native` | `agent_browser` tools |
 | `@xynogen/pix-models` | source only, used by `models-picker.ts` |
