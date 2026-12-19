@@ -105,6 +105,20 @@
         state: present
       become: yes
 
+    # System libraries Tauri 2 apps (gigachad-bot desktop) build and run against
+    - name: Install Tauri build dependencies
+      pacman:
+        name:
+          - webkit2gtk-4.1
+          - base-devel
+          - openssl
+          - libappindicator-gtk3
+          - librsvg
+          - xdotool
+          - fuse2  # runs the desktop app's AppImage
+        state: present
+      become: yes
+
     - name: Set nautilus as default file manager
       ansible.builtin.command: xdg-mime default org.gnome.Nautilus.desktop inode/directory
       become: no

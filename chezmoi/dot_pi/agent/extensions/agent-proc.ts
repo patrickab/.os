@@ -6,6 +6,10 @@
  * - Provides: one tool for the agent, two statuses, "<n> running" (key agent-proc) and "<n> finished"
  *   (key agent-proc-finished), shown in pi's footer and gigachad-bot's composer through pi-host's setStatus
  *   forwarding, and a follow-up message when a process of this session exits or prints a line matching `notify`
+ * - Follow-ups carry no log output: a message stays in context for good, a `logs` result can be pruned.
+ *   An exit says only how it ended; a `notify` match carries its latest matching line, cut to NOTIFY_LINE_CHARS
+ * - An exit also appends a custom entry (TAIL_KEY) with the log's last TAIL_LINES lines for the user: entries are
+ *   shown in the transcript but never sent to the model (Pi), and the t3 fork maps them to `pi.entry/<type>` items
  * - Runs carry this pi session's id as owner, so the counts and the wake-ups survive /reload and resume.
  *   A finished run is marked reported after its message, so a restarted watcher does not report it twice
  * - A finished run's window closes; its log stays on disk (agent-proc), so `logs` works on it indefinitely
@@ -14,14 +18,17 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 
 const run = promisify(execFile);
 const POLL_MS = 2_000;
 const MAX_CHARS = 6_000;
-const NOTIFY_LINES = 20;
+const NOTIFY_LINE_CHARS = 200;
 const STATUS_KEY = "agent-proc";
 const FINISHED_KEY = "agent-proc-finished";
+const TAIL_KEY = "agent-proc-tail";
+const TAIL_LINES = 20;
 
 type Proc = { session: string; name: string; state: string; owner: string; reported: boolean };
 
@@ -72,19 +79,30 @@ export default function (pi: ExtensionAPI) {
 				if (hits.length) {
 					for (const l of hits) watch.seen.add(l);
 					ctx.ui.notify(`agent-${p.name}: ${hits.at(-1)}`, "info");
-					tell(`agent-${p.name} matched /${watch.pattern}/ (still running):\n${cap(hits.join("\n"))}`);
+					const line = hits.at(-1) ?? "";
+					const shown = line.length > NOTIFY_LINE_CHARS ? `${line.slice(0, NOTIFY_LINE_CHARS)}…` : line;
+					const more = hits.length > 1 ? ` (+${hits.length - 1} earlier matching lines)` : "";
+					tell(`agent-${p.name} matched /${watch.pattern}/, still running: ${shown}${more}`);
 				}
 			}
 			if (p.state !== "running" && !p.reported) {
 				await api(["mark", p.name], ctx.cwd, env).catch(() => {});
 				watches.delete(p.name);
-				const tail = await api(["logs", p.name, String(NOTIFY_LINES)], ctx.cwd, env).catch(() => "");
 				const how = p.state === "lost" ? "was lost (its tmux window is gone without an exit code)" : `exited ${p.state}`;
 				ctx.ui.notify(`agent-${p.name} ${how}`, p.state === "0" ? "info" : "error");
-				tell(`agent-${p.name} ${how}. Last lines:\n${cap(tail)}\n(the log stays readable with \`agent_terminal logs\`)`);
+				const tail = await api(["logs", p.name, String(TAIL_LINES)], ctx.cwd, env).catch(() => "");
+				if (tail) pi.appendEntry(TAIL_KEY, { name: p.name, how, tail: cap(tail) });
+				tell(`agent-${p.name} ${how}. Read its output with agent_terminal logs (grep, lines).`);
 			}
 		}
 	}
+
+	pi.registerEntryRenderer(TAIL_KEY, (entry, { expanded }, theme) => {
+		const data = entry.data as { name: string; how: string; tail: string };
+		const lines = data.tail.split("\n");
+		const shown = expanded ? lines : lines.slice(-5);
+		return new Text(`${theme.fg("muted", `agent-${data.name} ${data.how}, last lines (not in context):`)}\n${shown.join("\n")}`, 0, 0);
+	});
 
 	pi.on("session_start", async (_event, c) => {
 		ctx = c;
@@ -104,7 +122,7 @@ export default function (pi: ExtensionAPI) {
 		label: "Agent terminal",
 		description: [
 			"Run long-running or interactive commands in tmux (window agent-<name>); the user can watch with `tmux attach -t <repo>`.",
-			"start returns at once. When the process exits (or prints a line matching `notify`) you get a follow-up message with the exit code and the tail; do not poll.",
+			"start returns at once. When the process exits (or prints a line matching `notify`) you get a follow-up message with the exit code only (or the matching line); do not poll.",
 			"Read output with logs + grep (ERE) and few lines; never dump whole logs. Logs of finished processes stay readable. Silence is not completion: only the exit message is.",
 			"stop servers and watchers once no longer needed.",
 		].join(" "),

@@ -79,6 +79,19 @@
         state: present
       become: yes
 
+    # System libraries Tauri 2 apps (gigachad-bot desktop) build and run against
+    - name: Install Tauri build dependencies
+      dnf:
+        name:
+          - webkit2gtk4.1-devel
+          - openssl-devel
+          - libappindicator-gtk3-devel
+          - librsvg2-devel
+          - libxdo-devel
+          - '@c-development'
+        state: present
+      become: yes
+
     # hyprmon has no Fedora package (AUR is Arch-only), so build from source
     - name: Clone hyprmon source
       git:

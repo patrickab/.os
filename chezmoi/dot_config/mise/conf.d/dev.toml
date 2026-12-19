@@ -1,0 +1,3 @@
+# Language toolchains for development. Rust: Tauri 2 apps (gigachad-bot desktop) build with cargo.
+[tools]
+rust = "stable"
