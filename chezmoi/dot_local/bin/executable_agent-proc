@@ -49,8 +49,13 @@ start) # start <name> <shell command>
   if "${T[@]}" has -t "=$S" 2>/dev/null; then
     id=$("${T[@]}" new-window -d -P -F '#{window_id}' -t "=$S:" -n "agent-$name" -c "$PWD" "${W[@]}")
   else # a fresh server inherits this env: strip agent-only vars so the processes keep colors
+    # It also inherits the caller's cgroup: start it in its own scope, so restarting the service that ran
+    # the agent (e.g. gigachad-bot-dev.service) does not kill every agent window. Not under agent-scope,
+    # whose own socket is meant to die with its run
+    scope=(); [ -n "${AGENT_PROC_SOCKET:-}" ] || ! command -v systemd-run >/dev/null ||
+      scope=(systemd-run --user --scope --quiet --collect)
     id=$(env -u NO_COLOR -u CARGO_TERM_PROGRESS_WHEN -u GIT_TERMINAL_PROMPT TERM=xterm-256color \
-      "${T[@]}" new-session -d -P -F '#{window_id}' -s "$S" -n "agent-$name" -c "$PWD" "${W[@]}")
+      "${scope[@]}" "${T[@]}" new-session -d -P -F '#{window_id}' -s "$S" -n "agent-$name" -c "$PWD" "${W[@]}")
   fi
   "${T[@]}" set -w -t "$id" @agent 1 2>/dev/null || true # a fast command may be gone already
   [ -z "${AGENT_PROC_OWNER:-}" ] || "${T[@]}" set -w -t "$id" @owner "$AGENT_PROC_OWNER" 2>/dev/null || true

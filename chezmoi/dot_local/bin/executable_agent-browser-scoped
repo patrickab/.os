@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# agent-browser-scoped: agent-browser in its own systemd scope (Pi's plugin calls it via PI_AGENT_BROWSER_BIN)
+# - The CLI may start the daemon and Chrome, which inherit the caller's cgroup: restarting the service that ran
+#   the agent (e.g. gigachad-bot-dev.service) would kill the shared browser. Its own scope lets it outlive that
+# - Under agent-scope (AGENT_PROC_SOCKET set) it stays in the run's cgroup, which is meant to clean up after it
+if [ -z "${AGENT_PROC_SOCKET:-}" ] && command -v systemd-run >/dev/null; then
+  exec systemd-run --user --scope --quiet --collect agent-browser "$@"
+fi
+exec agent-browser "$@"
