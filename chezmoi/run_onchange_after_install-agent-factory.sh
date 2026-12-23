@@ -1,19 +1,19 @@
 #!/bin/bash
-# The agent factory (github.com/patrickab/agent-factory): a clone, published as a release under
+# The agent factory (packages/agent-factory of github.com/patrickab/gigachad-bot): published as a release under
 # ~/.pi/agent/factory/releases. Pi loads `releases/current` as a package (dot_pi/agent/modify_settings.json) and the
-# binaries in ~/.local/bin point into it. Only `bun run promote` in the clone moves `current`; an existing release is
-# left as it is.
+# binaries in ~/.local/bin point into it. Only a promotion moves `current` (`bun run promote` in the package, or a
+# gigachad landing that changes it); an existing release is left as it is.
 set -euo pipefail
 
-dir="$HOME/git/agent-factory"
-if [[ ! -d "$dir/.git" ]]; then
+repo="$HOME/git/gigachad-bot"
+if [[ ! -d "$repo/.git" ]]; then
     mkdir -p "$HOME/git"
-    git clone https://github.com/patrickab/agent-factory "$dir"
+    git clone https://github.com/patrickab/gigachad-bot "$repo"
 fi
-(cd "$dir" && "$HOME/.local/bin/mise" exec -- bun install --frozen-lockfile)
+(cd "$repo" && "$HOME/.local/bin/mise" exec -- bun install --frozen-lockfile)
 current="$HOME/.pi/agent/factory/releases/current"
 if [[ ! -e "$current" ]]; then
-    (cd "$dir" && "$HOME/.local/bin/mise" exec -- bun src/release.ts promote "$dir")
+    (cd "$repo" && "$HOME/.local/bin/mise" exec -- bun packages/agent-factory/src/release.ts promote "$repo")
 fi
 mkdir -p "$HOME/.local/bin"
 ln -sfn "$current/src/cli.ts" "$HOME/.local/bin/factory"

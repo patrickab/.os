@@ -11,8 +11,8 @@ High-quality, conflict-free parallel work at low token cost, with quality gates 
 | Part | Does | Where |
 |---|---|---|
 | `factory` skill | the orchestration: how a plan becomes tracks, waves and tasks, who decides what | `dot_agents/skills/factory/SKILL.md` |
-| `agent-factory` | the execution: a task in its own worktree, gates after every turn, tests in the merge queue, review, merge | `github.com/patrickab/agent-factory` (`factory` CLI, MCP server, Pi extension) |
-| `memory-store` | the memory: contract, map of the codebase, plan descriptions, feedback | `github.com/patrickab/memory-store` (`memory-store` CLI, MCP server) |
+| `agent-factory` | the execution: a task in its own worktree, gates after every turn, tests in the merge queue, review, merge | `packages/agent-factory` of `github.com/patrickab/gigachad-bot` (`factory` CLI, MCP server, Pi extension) |
+| `memory-store` | the memory: contract, map of the codebase, plan descriptions, feedback | `packages/memory-store` of `github.com/patrickab/gigachad-bot` (`memory-store` CLI, MCP server) |
 
 ## Terms
 
