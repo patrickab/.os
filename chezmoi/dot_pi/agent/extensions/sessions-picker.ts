@@ -20,6 +20,7 @@
  * - The cached list shows at once; changed files are parsed in the background and the list updates.
  * - `readSession` mirrors pi's `buildSessionInfo` (not exported). Bump `CACHE_VERSION` when its output changes.
  */
+import { existsSync } from "node:fs";
 import { readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
@@ -203,10 +204,23 @@ function title(session: SessionInfo): string {
 	return (session.name ?? session.firstMessage).replace(/\s+/g, " ").trim();
 }
 
+/** The checkout a session belongs to: a worktree `<home>/worktrees/<repo>/<name>` belongs to `<home>/<repo>` where that exists. */
+const homes = new Map<string, string>();
+function homeOf(cwd: string): string {
+	let home = homes.get(cwd);
+	if (home === undefined) {
+		const match = /^(.*)\/worktrees\/([^/]+)\/[^/]+/.exec(cwd);
+		const checkout = match && join(match[1], match[2]);
+		home = checkout && existsSync(checkout) ? checkout : cwd;
+		homes.set(cwd, home);
+	}
+	return home;
+}
+
 /** Projects by most recent activity; a folder name shared by two projects gets its parent prefixed. */
 function projectsOf(sessions: SessionInfo[]): Project[] {
 	const counts = new Map<string, number>();
-	for (const session of sessions) counts.set(session.cwd, (counts.get(session.cwd) ?? 0) + 1); // sorted newest first
+	for (const session of sessions) counts.set(homeOf(session.cwd), (counts.get(homeOf(session.cwd)) ?? 0) + 1); // sorted newest first
 	const names = new Map<string, number>();
 	for (const cwd of counts.keys()) names.set(basename(cwd), (names.get(basename(cwd)) ?? 0) + 1);
 	const label = (cwd: string) => {
@@ -341,7 +355,7 @@ class SessionsPicker {
 	/** Replaces the list, keeping the selected project and session where they still exist. */
 	private setSessions(sessions: SessionInfo[], refreshing: boolean): void {
 		const first = this.sessions.length === 0 && this.status.startsWith("Loading");
-		const projectCwd = this.projectPicked ? this.projects[this.project]?.cwd : this.startCwd;
+		const projectCwd = this.projectPicked ? this.projects[this.project]?.cwd : homeOf(this.startCwd);
 		const selected = this.visible()[this.cursor]?.path;
 		this.sessions = sessions;
 		this.projects = projectsOf(sessions);
@@ -358,7 +372,7 @@ class SessionsPicker {
 		const query = this.query.toLowerCase();
 		return this.sessions.filter(
 			(s) =>
-				(cwd === null || s.cwd === cwd) &&
+				(cwd === null || homeOf(s.cwd) === cwd) &&
 				(!query || `${s.name ?? ""} ${s.firstMessage} ${s.cwd} ${s.allMessagesText}`.toLowerCase().includes(query)),
 		);
 	}
@@ -499,7 +513,7 @@ class SessionsPicker {
 		if (!session || this.visible()[this.cursor]?.path !== session.path) return [];
 		const header = [
 			theme.fg("accent", theme.bold(truncateToWidth(title(session), width, "…"))),
-			theme.fg("muted", truncateToWidth(`${session.cwd.replace(HOME, "~")} · ${session.messageCount} messages · ${new Date(session.modified).toLocaleString()}`, width, "…")),
+			theme.fg("muted", truncateToWidth(`${homeOf(session.cwd).replace(HOME, "~")} · ${session.messageCount} messages · ${new Date(session.modified).toLocaleString()}`, width, "…")),
 			theme.fg("borderMuted", "─".repeat(width)),
 		];
 		this.bodyHeight = Math.max(1, height - header.length);
