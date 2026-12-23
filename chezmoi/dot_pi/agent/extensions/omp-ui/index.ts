@@ -5,6 +5,7 @@
  * - Display only: messages, session files and model context keep their original content
  * - Pi's `Ctrl+O` (or a click on the row) drives the cards: collapsed shows what ran (header, summary footer), expanded everything
  * - bash has its own card (`bash-card.ts`) and gains a `description` parameter, the model's one-line purpose of the call
+ * - Pi renders every row of the transcript on every frame: a finished card is built once and kept until its row changes
  * - Failed calls keep omp's output preview while collapsed; any render error falls back to Pi's own row
  */
 import { readFileSync } from "node:fs";
@@ -53,6 +54,9 @@ interface PiToolRow {
 	result?: PiToolResult;
 	expanded: boolean;
 	isPartial: boolean;
+	/** `args` changed since the last `updateDisplay`. */
+	argsPending: boolean;
+	updateDisplay(): void;
 }
 
 interface PiToolResult {
@@ -116,17 +120,32 @@ function patchAnswers(): void {
 	};
 }
 
+/**
+ * Cards of finished calls, kept because Pi renders the whole transcript on every frame (12 per second while a spinner
+ * turns). Pi runs `updateDisplay` at every change of a row (result, expansion, theme), which drops its card.
+ */
 function patchToolRows(): void {
-	const prototype: { render(width: number): string[] } = ToolExecutionComponent.prototype;
-	const originalRender = prototype.render;
+	const prototype: { render(width: number): string[]; updateDisplay(): void } = ToolExecutionComponent.prototype as never;
+	const { render: originalRender, updateDisplay: originalUpdateDisplay } = prototype;
+	const cards = new WeakMap<PiToolRow, { width: number; lines: string[] }>();
+	prototype.updateDisplay = function updateDisplay(this: PiToolRow): void {
+		cards.delete(this);
+		originalUpdateDisplay.call(this);
+	};
 	prototype.render = function render(this: PiToolRow, width: number): string[] {
 		const renderer = OMP_TOOL_RENDERERS[this.toolName];
 		if (!renderer && this.toolName !== "bash") return originalRender.call(this, width);
+		if (this.argsPending) this.updateDisplay();
+		const card = cards.get(this);
+		if (card?.width === width) return card.lines;
+		let lines: string[];
 		try {
-			return renderer ? renderOmpCard(this, renderer, width) : ["", ...renderBashCard(this, theme, width)];
+			lines = renderer ? renderOmpCard(this, renderer, width) : ["", ...renderBashCard(this, theme, width)];
 		} catch {
 			return originalRender.call(this, width);
 		}
+		if (this.result && !this.isPartial) cards.set(this, { width, lines });
+		return lines;
 	};
 }
 
