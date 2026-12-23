@@ -32,7 +32,6 @@ Replicate **Positive Patterns** as behavioral references. Avoid **Negative Patte
 
 **Format**
 
-- I always see the last thing you write first - always place the most important information there
 - Reference files by their full path, starting from `~` or `/`, e.g. `~/Tadpole/model/dft.py`
 - Chat replies MAY use LaTeX math (`$`, `$$`, `\text`, `\times`) and color (`\textcolor`, `\colorbox`, `\fcolorbox`)
 
