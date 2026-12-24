@@ -5,8 +5,8 @@
  * - Writes `~/.pi/agent/session-holders/<pid>.json` (`{ pid, start, sessionFile, running }`) while a session is
  *   open; `running` is true from a prompt until Pi is idle again. gigachad-bot may take the session over (ending
  *   this Pi with SIGTERM) only while it is false
- * - Copy of `~/git/gigachad-bot/pi-host/extensions/session-holder.ts`: the marker's format is a contract with
- *   pi-host, change both together
+ * - Copy of `~/git/gigachad-bot/genai-host/extensions/session-holder.ts`: the marker's format is a contract with
+ *   genai-host, change both together
  */
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";

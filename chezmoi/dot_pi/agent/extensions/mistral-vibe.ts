@@ -7,7 +7,7 @@
  *   2. user approves at the returned sign_in_url; poll_url answers pending/completed
  *   3. POST /api/vibe/sign-in/{process_id}/exchange -> { api_key }
  *
- * The credential type matters: pi-host's gateway (gigachad-bot D13) lists providers
+ * The credential type matters: genai-host's gateway (gigachad-bot D13) lists providers
  * with api-key credentials, so storing the minted key as api_key makes /login work
  * there headlessly. An `oauth` registration would store type "oauth" and the
  * gateway would silently drop the provider. `registerProvider`'s legacy config

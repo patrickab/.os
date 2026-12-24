@@ -26,9 +26,9 @@ const MAX_INPUT_CHARS = 2_000;
 const MAX_TITLE_CHARS = 60;
 const TIMEOUT_MS = 30_000;
 
-/** The extension every role of gigachad-bot loads, in whichever checkout (`roles/coding.role.md` there). */
-const GIGACHAD_EXTENSION = "/pi-host/extensions/gateway-provider.ts";
-const IS_GIGACHAD_THREAD = process.argv.some((argument) => argument.endsWith(GIGACHAD_EXTENSION));
+/** The extension every role of gigachad-bot loads, in whichever checkout (`roles/coding.role.md` there). `pi-host` is the folder's name in older checkouts. */
+const GIGACHAD_EXTENSION = /\/(genai|pi)-host\/extensions\/gateway-provider\.ts$/;
+const IS_GIGACHAD_THREAD = process.argv.some((argument) => GIGACHAD_EXTENSION.test(argument));
 
 /** Typed input in the TUI, or a prompt gigachad-bot sent for a person over RPC. */
 function isPersonsInput(mode: string, source: string): boolean {
@@ -94,7 +94,7 @@ export default function sessionTitles(pi: ExtensionAPI): void {
 		if (!setting) return;
 		const slash = setting.indexOf("/");
 		const usable = (model: ReturnType<typeof ctx.modelRegistry.find>) => (model && ctx.modelRegistry.hasConfiguredAuth(model) ? model : undefined);
-		// A gigachad-bot thread has no provider keys: it reaches the model through pi-host's `gateway` provider.
+		// A gigachad-bot thread has no provider keys: it reaches the model through genai-host's `gateway` provider.
 		const model = usable(ctx.modelRegistry.find(setting.slice(0, slash), setting.slice(slash + 1))) ?? usable(ctx.modelRegistry.find("gateway", setting));
 		if (!model) return;
 		const sessionId = ctx.sessionManager.getSessionId();

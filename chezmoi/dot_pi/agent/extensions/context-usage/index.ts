@@ -23,7 +23,7 @@
  * - Every breakdown goes out as the `context_usage` event (`contextUsageEvent`): on `pi.events` for extensions in the
  *   same process, and in RPC mode as the widget `context_usage` whose one line is the event's JSON (see README)
  * - TUI: the footer status `context-usage` (`12.3k 4.5%`, `~` while estimated). Not in RPC mode: a client shows its
- *   own meter, and a status is pi-host session state
+ *   own meter, and a status is genai-host session state
  * - Published at session start, after every turn, compaction, branch switch and model change
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";

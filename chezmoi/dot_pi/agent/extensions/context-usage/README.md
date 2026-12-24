@@ -99,7 +99,7 @@ interface ContextBreakdown {
    "widgetLines": ["{\"type\":\"context_usage\",\"version\":1,\"breakdown\":{…}}"]}
   ```
 
-- pi-host keeps the last one in the attach snapshot's `ui.widgets`, so a client has it right after attaching
+- genai-host keeps the last one in the attach snapshot's `ui.widgets`, so a client has it right after attaching
 - Each record is the whole breakdown: replace, do not merge. Sent at session start and after every turn, compaction,
   branch switch (`/tree`) and model change
 - To get a fresh one, send `{"type": "prompt", "message": "/context"}`: in RPC mode it only publishes again

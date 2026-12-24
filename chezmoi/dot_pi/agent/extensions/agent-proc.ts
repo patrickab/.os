@@ -4,7 +4,7 @@
  * - Consumes: `agent-proc` (~/.local/bin, source in ~/.os) as the API. Its `ps` lines are the contract:
  *   session, window name, running|<exit code>|stopped|lost, owner, reported, tab-separated
  * - Provides: one tool for the agent, two statuses, "<n> running" (key agent-proc) and "<n> finished"
- *   (key agent-proc-finished), shown in pi's footer and gigachad-bot's composer through pi-host's setStatus
+ *   (key agent-proc-finished), shown in pi's footer and gigachad-bot's composer through genai-host's setStatus
  *   forwarding, and a follow-up message when a process of this session exits or prints a line matching `notify`
  * - Follow-ups carry no log output: a message stays in context for good, a `logs` result can be pruned.
  *   An exit says only how it ended; a `notify` match carries its latest matching line, cut to NOTIFY_LINE_CHARS
