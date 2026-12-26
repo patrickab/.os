@@ -16,6 +16,8 @@
 #   before a copy finishes (each `node_modules` appears once it is complete); snapshots are always taken before returning
 #   When every cloned `node_modules` belongs to the same lockfile as in the worktree, `<git dir>/agent-worktree.packages`
 #   lists them: a setup step may skip its install then. No file: install as usual
+#   Where installs in the primary checkout hold `.git/packages.lock`, the copy waits for them and they for it. An install
+#   that outlasts the wait leaves the worktree without packages
 # - Submodules: the files of every submodule the primary checkout has initialised are copied copy-on-write, as they
 #   are there, without their `.git`
 # - remove: git refuses a worktree with modified or untracked files unless `--force`. `--delete-branch` deletes the
@@ -45,6 +47,19 @@ has_same_lockfile() {
         return
     done
     return 1
+}
+
+PACKAGES_WAIT_SECONDS=240
+
+# Holds the primary's packages.lock shared until this process and a background copy it starts have ended, so no install
+# changes the packages meanwhile. A repository without that file does not follow the convention. Fails when an install
+# still holds it after the wait.
+hold_primary_packages() {
+    local lock
+    lock="$(git -C "$primary" rev-parse --path-format=absolute --git-common-dir)/packages.lock"
+    [[ -e "$lock" ]] || return 0
+    exec 9< "$lock"
+    flock -s -w "$PACKAGES_WAIT_SECONDS" 9
 }
 
 copy_node_modules() {
@@ -104,6 +119,11 @@ create() {
     copy_submodules "$path"
     # The primary's package folders become subvolumes once, so every clone is an instant snapshot. Snapshots are taken
     # before returning even with --background: a caller's own install would otherwise race a snapshot landing under it.
+    if ! hold_primary_packages; then
+        printf 'agent-worktree: an install in %s still runs, %s got no packages: install them there\n' "$primary" "$path" >&2
+        printf '%s\n' "$path"
+        return
+    fi
     local relative all_subvolumes=1
     while IFS= read -r relative; do
         agent-subvol ensure "$primary/$relative" 2> /dev/null || true
