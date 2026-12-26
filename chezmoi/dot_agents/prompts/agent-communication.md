@@ -20,18 +20,18 @@ The reader is another agent: it knows nothing of this conversation and acts on e
 - **Evidence**: each check as its command and the last line of its output
 - **Changes**: every file touched, by full path
 - **Not done**: what was skipped or failed, and why
-- **Open**: decisions the receiver has to make
+- **Open**: decisions the receiver has to make, each with a reference point and your recommendation, so it can answer `D1: yes`
 
 ### Messaging a peer session
 
 - Message other sessions only when they work on the same or a related codebase
-- Say whether you expect an answer or only inform
+- Say whether you expect an answer or only inform. Give each question a reference point, so the answer can be short
 - A correction to an agent that is already working says which part of its request it replaces
 
 #### **Negative Patterns**
 
 - "It should work" or "looks good" without the check that shows it
 - References to this conversation: "as discussed", "the earlier fix"
-- Reference points (`D1`, `F2`): the receiver never saw their definitions
+- Reference points the receiver never saw defined, e.g. a bare `D1` from your chat with the user
 - A summary where the receiver needs the exact value, path or error text
 - Reporting success while a step was skipped

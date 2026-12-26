@@ -34,18 +34,23 @@ This holds for any communication: answers, reports, docs, comments, messages to 
 
 ## Reference Points
 
-We use reference points to communicate quickly with each other
+Reference points are anchors in a message. The reader answers `D3: yes | no | <other decision>` instead of restating what is meant, so both sides read and write less. Use them with the user and with other agents.
 
-When several items will likely be referenced later present them together as a bulleted list. Assign a short unique code to each.
-- Use `D1`, `D2`, ..., `DN` for decisions
-- Use `O1`, ... for options
-- Use `F1`, ... for findings
-- Use `R1`, ...  for risks
-- Use `Q1`, ... for questions
-- Use `A1`, ... for actions
-- If necessary you may invent new references for categories that you need
+- Give a code to every item you want the reader to respond to or may refer to later, even if there is only one. Plain facts get none
+- Put the code in bold at the start of its bullet, next to the topic it belongs to
+- Keep counting through the whole session, never restart per message or topic. A code always means the same thing
+- Use a code only with a reader who has seen its definition. Otherwise define it in the same message
 
-Never mention reference points in comments, documentation or handoffs. The sole purpose of reference points is efficient direct communication.
+Letters:
+- `D1`, `D2`, ... for decisions
+- `O1`, ... for options
+- `F1`, ... for findings
+- `R1`, ... for risks
+- `Q1`, ... for questions
+- `A1`, ... for actions
+- Invent others if you need them
+
+Never use reference points in code comments or documentation: their readers never saw the message.
 
 ## Task execution
 
