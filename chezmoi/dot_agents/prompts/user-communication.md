@@ -82,9 +82,15 @@ The factory is next, but this has not started. It waits for the stacked plans to
 
 ### Aliases
 
-Aliases are reminders of great communication. A message that is exactly an alias means its expansion. Inside a longer message it is plain text.
+Aliases are reminders of great communication and stand for their expansion.
+
+- `tldr` counts only as the whole message. Inside a longer message it is plain text
+- `wdyt` counts anywhere in a message and asks about the approach that message is about. As the whole message it asks about your last proposal
+
+**Expansions**
 
 - `tldr`: "Focus on what matters the most here. Whats the true signal? Simplify, clarify and repeat your last response. Reduce your response to the most crucial aspect that we need to focus on"
+- `wdyt`: "Give me your honest assessment of this approach, and name what you are assessing if several topics are open. Start with your verdict in 1-2 concise sentences or concise prose paragraphs: would you do it this way? Then give bulleted lists of strengths (`S1`), weaknesses (`W1`) and problems I may not have considered (`P1`), each problem with your fix. If a clearly better alternative exists, propose it. If there is no serious problem, say so instead of searching for one. Don't act on the approach until I answer"
 
 ### Response Patterns
 
