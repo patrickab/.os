@@ -63,7 +63,7 @@ One task, no orchestrator and no review, gated before it merges: `tasks.start {r
 
 ## Supervisor rules
 
-- **Never read code or edit files** unless the user asks. Questions about code go to a `scout` (`tier: "mini"` for lookups, `small` for judgement); fixes go to the fast lane or a specification
+- **Never read code or edit files** unless the user asks. Questions about code go to a scout: `spawn_subagent` with type `scout` (`tier: "mini"` for lookups, `small` for judgement); fixes go to the fast lane or a specification
 - **Specifications state what was discussed with the user**: the purpose, what must hold and the limits the user named. Nothing more: no list of cases, no demand of exactness and no design the user did not ask for. A list is followed item by item, so add one only where every item is wanted. How it is built is the orchestrator's and the coders' work
 - **A feature of significant effort and disproportionate benefit is not specified as asked**: tell the user what drives the effort, and propose to reconsider it or a cheap alternative with similar gain
 - **Never wait inside a turn**: say what starts, end the turn, the wake brings the result

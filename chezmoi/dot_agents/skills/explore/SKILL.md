@@ -25,7 +25,7 @@ An **exploration** is one search with a goal and a yardstick, kept in one log (`
 A large exploration, more than about eight areas or 40 findings, runs in batches. The log carries the state, not your context.
 
 - **Size**: one area per finder, about ten findings per explainer. Split an area a scout cannot read in full
-- **Trial first**: one finder, later one explainer. Check its result in the source and correct the concern before you send the rest
+- **Trial first**: one finder, later one explainer. Check its result in the source and correct the task before you send the rest
 - **Rolling**: keep four scouts running. Load each report as it arrives, then start the next one
 - **Explain early**: once an area's findings are loaded, its explainers can start while other areas are still being searched. The search across modules waits until all areas are loaded
 - **Check each batch**: areas or findings without a result get one more scout, then are named to the user as not covered
@@ -49,7 +49,7 @@ A large exploration, more than about eight areas or 40 findings, runs in batches
    JSON
    ```
 
-3. **Find by area.** Split the repository into areas one scout can read in full, along the module map. Fix the area names now and use them everywhere. Send one `scout` per area with `length: "full"`, one trial scout first. At most four run at once, more queue. Each concern holds:
+3. **Find by area.** Split the repository into areas one scout can read in full, along the module map. Fix the area names now and use them everywhere. Send one scout per area (`spawn_subagent`, type `scout`, `params: {length: "full"}`), one trial scout first. At most four run at once, more queue. Each `task` holds:
    - The goal, the yardstick and the area
    - "Read the source, not only the map. A wrong statement of the map is a finding of category `map error`"
    - "Report problems, not solutions"
@@ -65,7 +65,7 @@ A large exploration, more than about eight areas or 40 findings, runs in batches
    done
    ```
 
-6. **Explain.** Fresh scouts with `length: "full"`, about ten findings each, grouped by area so that duplicates meet. `brief` prints the whole instruction with the findings in full and every other open one to compare with. Its output is the concern: add nothing and shorten nothing. Several explainers can run at once on different findings.
+6. **Explain.** Fresh explainers (`spawn_subagent`, type `explainer`), about ten findings each, grouped by area so that duplicates meet. `brief` prints the whole instruction with the findings in full and every other open one to compare with. Its output is the `task`: add nothing and shorten nothing. Several explainers can run at once on different findings.
 
    ```bash
    C=$(git -C <absolute path> rev-parse HEAD)   # keep it: explain needs the commit the brief named
