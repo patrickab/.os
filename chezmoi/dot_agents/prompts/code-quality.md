@@ -270,6 +270,7 @@ class Tadpole(nn.Module):
 
 ### Docstrings and comments
 
+- Comments are no excuse for bad code. Fix now, not later. Even if it takes longer.
 - Concise, imperative mood, to the point, every word earns its place
 - Comments explain why, not what: the reason behind a non-obvious choice
 - Default to a one-line docstring
