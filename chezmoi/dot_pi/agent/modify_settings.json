@@ -14,6 +14,7 @@
 {{- /* Pi's packages, declared here: Pi installs a missing one when it starts. Add or remove a line, nothing else.
        pix-models is a source only (`extensions` empty): extensions/models-picker.ts loads it as /models, because its own
        extension patches Pi's JS and cannot override /model on the compiled binary.
+       Its version is pinned to the one scripts/pix-models-newest-first.patch applies to: bump both together.
        agent-factory is the current release (run_onchange_after_install-agent-factory.sh publishes the first one), never
        the clone: a clone is not updated by a landing, so Pi would run a plugin older than the factory command.
        Own extensions and forks are `git:` sources: Pi clones them to ~/.pi/agent/git/… and `pi update --extensions`
@@ -27,7 +28,7 @@
       "npm:pi-vibe-attribution"
       "git:github.com/patrickab/pi-context-prune"
       "factory/releases/current"
-      (dict "source" "npm:@xynogen/pix-models" "extensions" (list)) -}}
+      (dict "source" "npm:@xynogen/pix-models@0.4.15" "extensions" (list)) -}}
 {{- $settings = setValueAtPath "packages" $packages $settings -}}
 {{- /* Omarchy symlinks its own pi bundle into extensions/omarchy (from /usr/share/omarchy/default/agents/pi). Its web_search
        clashes with pi-web-access's tool of the same name, and pi then refuses to start. The path is relative to ~/.pi/agent. */ -}}
