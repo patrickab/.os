@@ -11,9 +11,10 @@
  * with api-key credentials, so storing the minted key as api_key makes /login work
  * there headlessly. An `oauth` registration would store type "oauth" and the
  * gateway would silently drop the provider. `registerProvider`'s legacy config
- * cannot replace a built-in provider's auth, so this swaps the login function on
- * the live provider object the model registry hands out (idempotent; re-applied
- * on session_start, since a registry refresh may rebuild the provider).
+ * cannot replace a built-in provider's auth, so this registers the built-in provider
+ * again with only the login swapped. Changing the live provider object is not enough:
+ * pi rebuilds it on every model refresh. The price: pi no longer adds models to this
+ * provider between its releases (Vibe plan models come from models.json anyway).
  *
  * The minted key is a regular Mistral API key; it does not expire or rotate. It only
  * draws on the Vibe Code quota when requests carry metadata.call_source = "vibe_code",
@@ -23,6 +24,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { ApiKeyCredential, ProviderAuthInteraction } from "@earendil-works/pi-ai";
+import { builtinProviders } from "@earendil-works/pi-ai/providers/all";
 
 const LOGIN_NAME = "Mistral (Vibe browser sign-in)";
 const CONSOLE_ORIGIN = "https://console.mistral.ai";
@@ -37,22 +39,6 @@ interface SignIn {
 	signInUrl: string;
 	pollUrl: string;
 	expiresAtMs: number;
-}
-
-/** Structural subset of the pi-ai provider the model registry exposes. */
-interface ApiKeyAuth {
-	name: string;
-	login(interaction: ProviderAuthInteraction): Promise<ApiKeyCredential>;
-	resolve(input: unknown): Promise<unknown>;
-	check?(input: unknown): Promise<unknown>;
-}
-
-interface Provider {
-	auth?: { apiKey?: ApiKeyAuth };
-}
-
-interface ModelRegistry {
-	getProvider(id: string): Provider | undefined;
 }
 
 /** Abort the request after REQUEST_TIMEOUT_MS, or earlier when the login is cancelled. */
@@ -198,20 +184,11 @@ async function vibeLogin(interaction: ProviderAuthInteraction): Promise<ApiKeyCr
 	return { type: "api_key", key: apiKey };
 }
 
-/** Swap the built-in mistral API-key login for the Vibe browser flow (no-op when already applied). */
-function applyVibeLogin(modelRegistry: ModelRegistry): void {
-	const builtIn = modelRegistry.getProvider("mistral")?.auth?.apiKey;
-	if (!builtIn || builtIn.name === LOGIN_NAME) return;
-	modelRegistry.getProvider("mistral")!.auth!.apiKey = {
-		name: LOGIN_NAME,
-		login: vibeLogin,
-		resolve: input => builtIn.resolve(input),
-		check: builtIn.check ? input => builtIn.check(input) : undefined,
-	};
-}
-
 export default function (pi: ExtensionAPI): void {
-	pi.on("session_start", (_event, ctx) => {
-		applyVibeLogin(ctx.modelRegistry);
+	const mistral = builtinProviders().find(provider => provider.id === "mistral");
+	if (!mistral?.auth.apiKey) throw new Error("pi has no built-in mistral provider with API-key auth");
+	pi.registerProvider({
+		...mistral,
+		auth: { ...mistral.auth, apiKey: { ...mistral.auth.apiKey, name: LOGIN_NAME, login: vibeLogin } },
 	});
 }

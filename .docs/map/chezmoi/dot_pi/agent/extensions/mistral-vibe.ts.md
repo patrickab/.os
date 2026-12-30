@@ -10,11 +10,11 @@ Gives the built-in `mistral` provider a /login that signs in through the browser
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `chezmoi/dot_pi/agent/extensions/mistral-vibe.ts:213-217` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `chezmoi/dot_pi/agent/extensions/mistral-vibe.ts:187-194` |
 
 <a id="interface-default"></a>
 
-**`default`** · `chezmoi/dot_pi/agent/extensions/mistral-vibe.ts:213-217` · function · ×0 files · ×0 uses
+**`default`** · `chezmoi/dot_pi/agent/extensions/mistral-vibe.ts:187-194` · function · ×0 files · ×0 uses
 
 ```ts
 export default function (pi: ExtensionAPI): void
